@@ -1,0 +1,11 @@
+Model Information:
+* title:	the Grinch
+* source:	https://sketchfab.com/3d-models/the-grinch-baa71ab1503f4ddf8b2f19fdd7e10a78
+* author:	toro ardido modelos 3d (https://sketchfab.com/toro_ardido_modelos_3d)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "the Grinch" (https://sketchfab.com/3d-models/the-grinch-baa71ab1503f4ddf8b2f19fdd7e10a78) by toro ardido modelos 3d (https://sketchfab.com/toro_ardido_modelos_3d) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Variáveis de ambiente e segredos
+.env
+.env.local
+
+# Capturas e logs gerados em runtime
+flagrantes_salvos/
+*.log
+
+# Pesos grandes de modelo (baixados automaticamente pelo ultralytics)
+yolov8n.pt
+
+# Arquivos não relacionados ao projeto
+modelo.html

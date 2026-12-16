@@ -1,0 +1,2304 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>O Grinch Vigia de Natal - Garagem IA (PT-BR)</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        body {
+            margin: 0; overflow: hidden;
+            background-color: #000000;
+            font-family: 'Segoe UI', Impact, Arial Black, sans-serif;
+        }
+
+        #bg-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1; overflow: hidden;
+            background: radial-gradient(circle at 50% 35%, #0d2b1d 0%, #05110a 55%, #000000 100%);
+            background-size: cover; background-position: center;
+            transition: background 0.5s ease;
+        }
+
+        #bg-video {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover; display: none; opacity: 0.85;
+        }
+
+        #bg-vignette {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.85) 100%);
+            z-index: 2; pointer-events: none;
+        }
+
+        #webgl-container {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 5; pointer-events: none;
+        }
+
+        /* Botão Discreto para Reexibir o Menu quando os outros cards estiverem ocultos (Tecla H) */
+        #btn-mostrar-hud {
+            position: absolute; top: 14px; left: 14px;
+            background: rgba(0, 20, 8, 0.45);
+            border: 1.5px solid rgba(57, 255, 20, 0.5);
+            color: #39ff14; padding: 6px 14px; border-radius: 20px;
+            font-weight: bold; font-size: 0.8em; cursor: pointer;
+            z-index: 100; display: none; opacity: 0.35;
+            transition: opacity 0.25s, transform 0.2s;
+        }
+        #btn-mostrar-hud:hover {
+            opacity: 1; transform: scale(1.05);
+            background: rgba(0, 40, 15, 0.9);
+            box-shadow: 0 0 15px #39ff14;
+        }
+
+        #hud-top {
+            position: absolute; top: 18px; left: 24px; right: 24px;
+            display: flex; justify-content: space-between; align-items: flex-start;
+            z-index: 15; pointer-events: none;
+        }
+
+        .grinch-box {
+            background: rgba(4, 14, 8, 0.86);
+            border: 2px solid rgba(57, 255, 20, 0.85);
+            border-radius: 16px;
+            padding: 12px 20px;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8), 0 0 20px rgba(57, 255, 20, 0.35);
+            pointer-events: auto;
+        }
+
+        #title-banner {
+            color: #39ff14; font-size: 1.55em; font-weight: 900; letter-spacing: 1px;
+            text-shadow: 0 0 12px rgba(57, 255, 20, 0.8);
+        }
+
+        #status-radar {
+            margin-top: 4px; font-size: 0.96em; color: #ffdf00; font-weight: bold;
+        }
+
+        #acao-grinch-status {
+            margin-top: 4px; font-size: 0.88em; color: #00ffcc; font-weight: bold;
+        }
+
+        #ia-source-badge {
+            display: inline-block; margin-top: 6px; padding: 4px 12px;
+            border-radius: 20px; font-size: 0.78em; font-weight: 900;
+            background: rgba(255, 165, 0, 0.2); border: 1.5px solid #ffa500; color: #ffcc00;
+        }
+        #ia-source-badge.online {
+            background: rgba(0, 255, 128, 0.2); border-color: #00ff80; color: #00ff80;
+            box-shadow: 0 0 12px rgba(0, 255, 128, 0.4);
+        }
+
+        #btn-row {
+            margin-top: 10px; display: flex; gap: 7px; flex-wrap: wrap;
+        }
+
+        .action-btn {
+            background: rgba(255, 0, 85, 0.3);
+            border: 1.5px solid #ff0055; color: #fff;
+            padding: 5px 11px; border-radius: 10px;
+            font-weight: bold; font-size: 0.78em; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .action-btn:hover { background: #ff0055; box-shadow: 0 0 15px #ff0055; }
+        .action-btn.green { background: rgba(57, 255, 20, 0.2); border-color: #39ff14; }
+        .action-btn.green:hover { background: #28a745; box-shadow: 0 0 15px #39ff14; }
+        .action-btn.cyan { background: rgba(0, 255, 204, 0.2); border-color: #00ffcc; }
+        .action-btn.cyan:hover { background: #00b38f; box-shadow: 0 0 15px #00ffcc; }
+
+        .sub-toolbar {
+            margin-top: 8px; padding-top: 7px;
+            border-top: 1px solid rgba(255,255,255,0.15);
+            display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+            font-size: 0.76em; color: #ccc;
+        }
+        .mini-btn {
+            background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.3);
+            color: #fff; padding: 3px 9px; border-radius: 6px; cursor: pointer; font-weight: bold;
+            transition: all 0.15s;
+        }
+        .mini-btn:hover { background: #39ff14; color: #000; }
+        .mini-btn.off { background: rgba(255, 0, 60, 0.25); border-color: #ff0055; color: #ff99bb; }
+
+        #log-panel {
+            position: absolute; bottom: 150px; left: 24px;
+            width: 380px; max-height: 145px;
+            background: rgba(0, 8, 4, 0.88);
+            border: 1.5px solid rgba(0, 255, 204, 0.5);
+            border-radius: 12px; padding: 10px 14px;
+            font-family: Consolas, monospace; font-size: 0.75em;
+            color: #00ffcc; overflow-y: auto; z-index: 18;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.7);
+        }
+        #log-title {
+            font-weight: bold; color: #fff; margin-bottom: 4px;
+            border-bottom: 1px solid rgba(0, 255, 204, 0.3); padding-bottom: 3px;
+            display: flex; justify-content: space-between;
+        }
+        .log-entry { margin: 3px 0; line-height: 1.3; }
+        .log-gemini { color: #39ff14; font-weight: bold; }
+        .log-local  { color: #ffaa00; font-weight: bold; }
+
+        /* PAINEL DO PRINT DA IA - SEMPRE ATIVO MESMO ESCONDENDO OS OUTROS CARDS */
+        #snapshot-card {
+            position: absolute; top: 115px; right: 24px;
+            width: 360px;
+            background: rgba(5, 12, 8, 0.92);
+            border: 3px solid #39ff14;
+            border-radius: 18px; padding: 12px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.85), 0 0 25px rgba(57, 255, 20, 0.45);
+            z-index: 30;
+            transition: top 0.35s ease, transform 0.35s ease, opacity 0.35s ease;
+            pointer-events: none;
+        }
+        /* Quando os outros cards estão ocultos (Tecla H), o Print da IA sobe elegantemente para o topo direito */
+        #snapshot-card.modo-limpo {
+            top: 22px;
+        }
+
+        #snapshot-header {
+            color: #39ff14; font-size: 0.95em; font-weight: 900;
+            text-align: center; margin-bottom: 8px;
+            text-shadow: 0 0 8px rgba(57, 255, 20, 0.5);
+        }
+
+        #snapshot-img {
+            width: 100%; height: 200px; object-fit: cover;
+            border-radius: 10px; border: 2px solid rgba(255,255,255,0.8); background: #051008;
+        }
+
+        #snapshot-tags { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+        .tag-pill {
+            background: #ff0040; color: #fff; font-size: 0.76em; font-weight: bold;
+            padding: 4px 10px; border-radius: 20px;
+            box-shadow: 0 0 8px rgba(255, 0, 64, 0.6);
+        }
+
+        #speech-bubble {
+            position: absolute; bottom: 20px; left: 50%;
+            transform: translateX(-50%);
+            width: 86%; max-width: 1080px;
+            background: rgba(3, 10, 5, 0.92);
+            border: 3px solid #39ff14;
+            border-radius: 24px;
+            padding: 15px 26px;
+            color: #ffffff;
+            font-size: 1.7em; font-weight: 900;
+            text-align: center; line-height: 1.28;
+            text-shadow: 0 2px 10px #000;
+            box-shadow: 0 0 35px rgba(57, 255, 20, 0.5);
+            z-index: 25;
+            transition: opacity 0.35s ease;
+        }
+        #speech-speaker {
+            font-size: 0.54em; color: #ff0055; letter-spacing: 1.5px;
+            margin-bottom: 4px; text-transform: uppercase;
+        }
+
+        .oculto-forca { display: none !important; }
+
+        #camera-flash {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #ffffff; opacity: 0; pointer-events: none; z-index: 50;
+            transition: opacity 0.15s ease-out;
+        }
+
+        #laser-line {
+            position: absolute; left: 0; top: -10px; width: 100%; height: 6px;
+            background: #39ff14; box-shadow: 0 0 25px #39ff14, 0 0 50px #39ff14;
+            opacity: 0; pointer-events: none; z-index: 40;
+        }
+
+        /* Modo Holograma (Projeção Pura sem Telas) */
+        body.modo-holograma #bg-layer,
+        body.modo-holograma #bg-vignette,
+        body.modo-holograma #hud-top,
+        body.modo-holograma #log-panel,
+        body.modo-holograma #mural-container,
+        body.modo-holograma #termometro-chatice,
+        body.modo-holograma #livro-negro-modal {
+            display: none !important;
+        }
+        body.modo-holograma {
+            background: #000000 !important;
+        }
+
+        /* Efeito de Vidro Trincado para Bola de Neve (Pegadinha Tecla 1) */
+        #trinca-vidro {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none; z-index: 99999; display: none;
+            background: radial-gradient(circle at center, rgba(255,255,255,0.85) 0%, rgba(200,240,255,0.4) 15%, transparent 45%);
+            box-shadow: inset 0 0 100px rgba(255,255,255,0.6);
+            backdrop-filter: blur(2px);
+        }
+
+        /* Widget Termômetro de Chatice Natalina */
+        #termometro-chatice {
+            position: fixed; top: 88px; right: 18px; width: 220px;
+            background: rgba(10, 25, 18, 0.88); border: 1.5px solid #00ff88;
+            border-radius: 10px; padding: 10px; z-index: 45; color: #fff;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.6); font-size: 0.75em;
+        }
+        .barra-progresso-bg {
+            width: 100%; height: 10px; background: #222; border-radius: 5px;
+            overflow: hidden; margin: 6px 0; border: 1px solid #444;
+        }
+        .barra-progresso-fill {
+            width: 72%; height: 100%;
+            background: linear-gradient(90deg, #00ff88, #ffcc00, #ff0055);
+            transition: width 0.5s ease;
+        }
+
+        /* Modal do Livro Negro de Suspeitos */
+        #livro-negro-modal {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 380px; max-height: 80vh; background: rgba(15, 10, 10, 0.96);
+            border: 2px solid #ff0055; border-radius: 12px; z-index: 10000;
+            box-shadow: 0 0 40px rgba(255,0,85,0.6); color: #fff; padding: 16px;
+            font-size: 0.85em; overflow-y: auto;
+        }
+
+        /* Banner de Alerta Máximo de Invasão do Portão */
+        #alerta-invasao-banner {
+            display: none; position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+            background: rgba(220, 0, 0, 0.92); border: 3px solid #ffcc00;
+            border-radius: 12px; padding: 10px 28px; font-weight: 900; font-size: 1.25em;
+            color: #ffffff; z-index: 99999; box-shadow: 0 0 35px #ff0000, 0 0 70px #ffcc00;
+            text-shadow: 0 2px 4px #000; animation: blinkAlerta 0.45s infinite alternate;
+        }
+        @keyframes blinkAlerta {
+            from { transform: translateX(-50%) scale(0.97); opacity: 0.85; }
+            to   { transform: translateX(-50%) scale(1.03); opacity: 1.0; }
+        }
+
+        /* Mural / Carrossel Inferior de Flagrantes "Procurado pelo Grinch" */
+        #mural-container {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: rgba(10, 20, 15, 0.94); border-top: 2px solid #00ff88;
+            box-shadow: 0 -5px 25px rgba(0, 255, 136, 0.35); z-index: 100;
+            transition: transform 0.35s ease-in-out;
+            padding: 8px 16px 12px 16px;
+        }
+        #mural-container.recolhido {
+            transform: translateY(calc(100% - 36px));
+        }
+        #mural-header {
+            display: flex; justify-content: space-between; align-items: center;
+            cursor: pointer; padding-bottom: 6px; border-bottom: 1px solid rgba(0,255,136,0.25);
+            font-weight: 900; font-size: 0.92em; color: #00ff88; letter-spacing: 1px;
+        }
+        #mural-galeria {
+            display: flex; gap: 12px; overflow-x: auto; padding-top: 8px;
+            scroll-behavior: smooth;
+        }
+        #mural-galeria::-webkit-scrollbar { height: 6px; }
+        #mural-galeria::-webkit-scrollbar-thumb { background: #00ff88; border-radius: 3px; }
+        .card-poster {
+            flex: 0 0 170px; background: rgba(0,0,0,0.7); border: 2px solid #ffcc00;
+            border-radius: 8px; overflow: hidden; cursor: pointer; transition: transform 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+        .card-poster:hover {
+            transform: scale(1.06); border-color: #00ff88; box-shadow: 0 0 16px #00ff88;
+        }
+        .card-poster img { width: 100%; height: 95px; object-fit: cover; display: block; }
+        .card-poster .info { padding: 4px 6px; font-size: 0.68em; color: #eee; }
+        .card-poster .info .hora { color: #ffcc00; font-weight: bold; }
+        .card-poster .info .frase {
+            color: #fff; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        @keyframes scanAnim {
+            0%   { top: 0%; opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+</head>
+<body>
+    <div id="bg-layer">
+        <video id="bg-video" loop muted playsinline></video>
+    </div>
+    <div id="bg-vignette"></div>
+    <div id="webgl-container"></div>
+
+    <div id="camera-flash"></div>
+    <div id="laser-line"></div>
+
+    <input type="file" id="bg-file-input" accept="image/*,video/*" style="display:none">
+
+    <button id="btn-mostrar-hud">👁️ MOSTRAR CONTROLES (TECLA H)</button>
+
+    <!-- HUD Superior -->
+    <div id="hud-top">
+        <div class="grinch-box">
+            <div id="title-banner">🎄 O GRINCH VIGIA DE NATAL 🎅</div>
+            <div id="status-radar">👀 RADAR IA ATIVO: VIGIANDO A GARAGEM...</div>
+            <div id="acao-grinch-status">🕺 AÇÃO DO GRINCH: INICIANDO TRAVESSURAS...</div>
+            <div id="ia-source-badge">🔍 AGUARDANDO DISPARO PARA VERIFICAR FONTE DA IA...</div>
+
+            <div id="btn-row">
+                <button class="action-btn" id="btn-voz">🔊 VOZ PT-BR: ATIVA</button>
+                <button class="action-btn" id="btn-reverb" style="border-color:#38bdf8; color:#38bdf8;">🏔️ ECO CRUMPIT: ON</button>
+                <button class="action-btn" id="btn-mic" style="border-color:#ffcc00; color:#ffcc00;">🎙️ FALAR NO MICROFONE</button>
+                <button class="action-btn" id="btn-foto">📸 TIRAR PRINT AGORA!</button>
+                <button class="action-btn cyan" id="btn-gracinha">🎲 FORÇAR PASSO / DANÇA (G)</button>
+                <button class="action-btn" id="btn-radio" style="border-color:#a855f7; color:#a855f7;">📻 RÁDIO NATALINA: ON</button>
+                <button class="action-btn" id="btn-holograma" style="border-color:#38bdf8; color:#38bdf8;">✨ MODO HOLOGRAMA (P)</button>
+                <button class="action-btn" id="btn-livro" style="border-color:#ef4444; color:#ef4444;">📓 LIVRO NEGRO</button>
+                <button class="action-btn green" id="btn-escolher-bg">🖼️ CARREGAR FUNDO</button>
+                <button class="action-btn green" id="btn-preset-bg">🌌 TEMA DE FUNDO</button>
+            </div>
+
+            <div class="sub-toolbar">
+                <span>👁️ Ocultar Cards:</span>
+                <button class="mini-btn" id="btn-hide-all">🔥 OCULTAR MENUS (H) [MANTÉM PRINT IA]</button>
+                <button class="mini-btn" id="btn-toggle-log">📋 Log: ON</button>
+                <button class="mini-btn" id="btn-toggle-foto">🖼️ Print IA: SEMPRE ATIVO</button>
+                <button class="mini-btn" id="btn-toggle-fala">💬 Legenda: SEMPRE</button>
+            </div>
+
+            <div class="sub-toolbar" style="margin-top: 5px; background: rgba(0, 30, 15, 0.75); border: 1px solid #00ff88; border-radius: 6px; padding: 4px 8px;">
+                <span style="color: #00ff88; font-weight: bold;">🎭 TROCAR PERSONAGEM 3D:</span>
+                <button class="mini-btn" id="btn-mod-grinch" style="background:#047857; color:#fff; font-weight:bold;">👹 Grinch</button>
+                <button class="mini-btn" id="btn-mod-robot" style="background:#0284c7; color:#fff; font-weight:bold;">🤖 Robô Expressivo (Rigged)</button>
+                <button class="mini-btn" id="btn-mod-xbot" style="background:#7c3aed; color:#fff; font-weight:bold;">🏃 X-Bot (Mixamo)</button>
+                <label class="mini-btn" style="background:#d97706; color:#fff; cursor:pointer; font-weight:bold;" title="Arraste ou abra qualquer arquivo .GLB/.GLTF">
+                    📁 Abrir .GLB/.GLTF Local
+                    <input type="file" id="input-modelo-custom" accept=".glb,.gltf" style="display:none;">
+                </label>
+            </div>
+
+            <div class="sub-toolbar">
+                <span>📐 Ajuste Grinch:</span>
+                <button class="mini-btn" id="btn-zoom-in">➕ Tamanho</button>
+                <button class="mini-btn" id="btn-zoom-out">➖ Tamanho</button>
+                <button class="mini-btn" id="btn-rot-esq">↺ Girar</button>
+                <button class="mini-btn" id="btn-rot-dir">↻ Girar</button>
+                <button class="mini-btn" id="btn-pos-up">⬆️ Subir</button>
+                <button class="mini-btn" id="btn-pos-down">⬇️ Descer</button>
+            </div>
+        </div>
+
+        <div class="grinch-box" style="border-color: #ff0055; text-align: right;">
+            <div style="color:#ffd700; font-size:1.15em; font-weight:900;">🎯 FLAGRANTES DA IA</div>
+            <div id="target-counter" style="color:#fff; font-size:1.75em; font-weight:900;">0 VISITANTES</div>
+        </div>
+    </div>
+
+    <div id="log-panel">
+        <div id="log-title">
+            <span>📋 LOG DO SISTEMA E ORIGEM DA IA</span>
+            <span style="cursor:pointer; color:#ff0055;" id="btn-fechar-log">✖</span>
+        </div>
+        <div id="log-content"></div>
+    </div>
+
+    <!-- Moldura do Print da IA (SEMPRE ATIVA NA TELA) -->
+    <div id="snapshot-card">
+        <div id="snapshot-header">📸 PRINT DA IA (FLAGRANTE NA GARAGEM)</div>
+        <img id="snapshot-img" src="" alt="Aguardando primeiro flagrante da câmera...">
+        <div id="snapshot-tags">
+            <span class="tag-pill">👀 MONITORANDO GARAGEM AO VIVO...</span>
+        </div>
+    </div>
+
+    <div id="speech-bubble">
+        <div id="speech-speaker">🧌 O GRINCH DIZ:</div>
+        <div id="speech-text">Hehehe! Estou andando e vigiando essa garagem! Aperte 'H' para ocultar os menus (o Print da IA continuará sempre ativo)!</div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. CONTROLE DE VISIBILIDADE (PRINT DA IA SEMPRE ATIVO!)
+        // =========================================================================
+        let outrosCardsOcultos = false;
+        let mostrarLog = true;
+        let mostrarFoto = true; // Sempre ativo por padrão
+        let modoLegenda = "SEMPRE";
+        let timerAutoLegenda = null;
+
+        const hudTop = document.getElementById("hud-top");
+        const logPanel = document.getElementById("log-panel");
+        const snapshotCard = document.getElementById("snapshot-card");
+        const speechBubble = document.getElementById("speech-bubble");
+        const btnMostrarHud = document.getElementById("btn-mostrar-hud");
+
+        // Gera uma imagem inicial estilizada para o quadro do Print da IA antes da 1ª foto chegar
+        function gerarPlaceholderInicialPrint() {
+            const c = document.createElement("canvas");
+            c.width = 640; c.height = 360;
+            const ctx = c.getContext("2d");
+            ctx.fillStyle = "#041208";
+            ctx.fillRect(0, 0, 640, 360);
+            ctx.strokeStyle = "#39ff14";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(20, 20, 600, 320);
+            ctx.fillStyle = "#39ff14";
+            ctx.font = "bold 24px Segoe UI, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("🎯 RADAR VISUAL YOLOv8 + GEMINI ATIVO", 320, 165);
+            ctx.fillStyle = "#ffdf00";
+            ctx.font = "bold 18px Segoe UI, sans-serif";
+            ctx.fillText("Aguardando movimento na câmera para tirar o Print...", 320, 205);
+            document.getElementById("snapshot-img").src = c.toDataURL("image/png");
+        }
+        gerarPlaceholderInicialPrint();
+
+        function atualizarVisibilidadeCards() {
+            // O Print da IA (snapshotCard) permanece SEMPRE ATIVO mesmo quando os outros cards são escondidos!
+            snapshotCard.classList.toggle("oculto-forca", !mostrarFoto);
+            snapshotCard.classList.toggle("modo-limpo", outrosCardsOcultos);
+
+            if (outrosCardsOcultos) {
+                hudTop.classList.add("oculto-forca");
+                logPanel.classList.add("oculto-forca");
+                speechBubble.classList.add("oculto-forca");
+                btnMostrarHud.style.display = "block";
+                return;
+            }
+
+            hudTop.classList.remove("oculto-forca");
+            btnMostrarHud.style.display = "none";
+            logPanel.classList.toggle("oculto-forca", !mostrarLog);
+
+            if (modoLegenda === "OCULTA") speechBubble.classList.add("oculto-forca");
+            else if (modoLegenda === "SEMPRE") {
+                speechBubble.classList.remove("oculto-forca");
+                speechBubble.style.opacity = 1;
+            }
+        }
+
+        function alternarOcultarOutrosCards() {
+            outrosCardsOcultos = !outrosCardsOcultos;
+            atualizarVisibilidadeCards();
+        }
+
+        document.getElementById("btn-hide-all").onclick = (e) => { e.stopPropagation(); alternarOcultarOutrosCards(); };
+        btnMostrarHud.onclick = (e) => { e.stopPropagation(); alternarOcultarOutrosCards(); };
+
+        document.getElementById("btn-toggle-log").onclick = function(e) {
+            e.stopPropagation();
+            mostrarLog = !mostrarLog;
+            this.innerText = mostrarLog ? "📋 Log: ON" : "📋 Log: OFF";
+            this.classList.toggle("off", !mostrarLog);
+            atualizarVisibilidadeCards();
+        };
+        document.getElementById("btn-fechar-log").onclick = (e) => {
+            e.stopPropagation();
+            document.getElementById("btn-toggle-log").click();
+        };
+
+        document.getElementById("btn-toggle-foto").onclick = function(e) {
+            e.stopPropagation();
+            mostrarFoto = !mostrarFoto;
+            this.innerText = mostrarFoto ? "🖼️ Print IA: SEMPRE ATIVO" : "🖼️ Print IA: OFF";
+            this.classList.toggle("off", !mostrarFoto);
+            atualizarVisibilidadeCards();
+        };
+
+        document.getElementById("btn-toggle-fala").onclick = function(e) {
+            e.stopPropagation();
+            if (modoLegenda === "SEMPRE") {
+                modoLegenda = "AUTO";
+                this.innerText = "💬 Legenda: SÓ AO FALAR";
+                this.classList.remove("off");
+                if (!grinchFalando) speechBubble.style.opacity = 0;
+            } else if (modoLegenda === "AUTO") {
+                modoLegenda = "OCULTA";
+                this.innerText = "💬 Legenda: OFF";
+                this.classList.add("off");
+            } else {
+                modoLegenda = "SEMPRE";
+                this.innerText = "💬 Legenda: SEMPRE";
+                this.classList.remove("off");
+            }
+            atualizarVisibilidadeCards();
+        };
+
+        // Bola de Neve 3D na Tela (Pegadinha Tecla 1)
+        function jogarBolaDeNeveNaTela() {
+            tocarImpactoBolaNeve();
+            const trinca = document.getElementById("trinca-vidro");
+            trinca.style.display = "block";
+            registrarLogTela("❄️ Pegadinha ativada: BOLA DE NEVE ARREMESSADA NA TELA!");
+            setTimeout(() => { trinca.style.display = "none"; }, 4200);
+        }
+
+        function alternarModoHolograma() {
+            document.body.classList.toggle("modo-holograma");
+            const ativo = document.body.classList.contains("modo-holograma");
+            document.getElementById("btn-holograma").innerText = ativo ? "✨ SAIR HOLOGRAMA (P)" : "✨ MODO HOLOGRAMA (P)";
+            registrarLogTela(ativo ? "✨ Modo Holograma Puro Ativo (Ideal para Projetores)!" : "Modo normal restaurado.");
+        }
+
+        let cacheLivroNegro = {};
+        function abrirLivroNegro() {
+            const modal = document.getElementById("livro-negro-modal");
+            const conteudo = document.getElementById("livro-negro-conteudo");
+            modal.style.display = "block";
+
+            let html = "<div style='margin-bottom:8px; color:#aaa;'>Lista de suspeitos catalogados hoje na rua:</div>";
+            const chaves = Object.keys(cacheLivroNegro);
+            if (chaves.length === 0) {
+                html += "<div>Nenhum reincidente catalogado ainda hoje.</div>";
+            } else {
+                chaves.sort((a,b) => cacheLivroNegro[b] - cacheLivroNegro[a]);
+                chaves.forEach(k => {
+                    const corBadge = cacheLivroNegro[k] >= 3 ? "#ef4444" : "#f59e0b";
+                    html += `<div style='padding:5px 0; border-bottom:1px solid #333; display:flex; justify-content:space-between;'>
+                        <span>👤 <b>${k.toUpperCase()}</b></span>
+                        <span style='color:${corBadge}; font-weight:bold;'>${cacheLivroNegro[k]} passagens</span>
+                    </div>`;
+                });
+            }
+            conteudo.innerHTML = html;
+        }
+
+        function fecharLivroNegro() {
+            document.getElementById("livro-negro-modal").style.display = "none";
+        }
+
+        window.addEventListener("keydown", (e) => {
+            const k = e.key.toLowerCase();
+            if (k === "h") alternarOcultarOutrosCards();
+            if (k === "g") sortearNovaAcaoGrinch(true);
+            if (k === "p") alternarModoHolograma();
+            if (k === "1") jogarBolaDeNeveNaTela();
+            if (k === "2") tocarRisadaMaligna();
+            if (k === "3") tocarAlarmeInvasao();
+        });
+
+        document.getElementById("btn-holograma").onclick = (e) => { e.stopPropagation(); alternarModoHolograma(); };
+        document.getElementById("btn-radio").onclick = (e) => { e.stopPropagation(); alternarRadioNatalina(); };
+        document.getElementById("btn-livro").onclick = (e) => { e.stopPropagation(); abrirLivroNegro(); };
+
+        function registrarLogTela(mensagem, classeCss = "") {
+            const box = document.getElementById("log-content");
+            const hora = new Date().toLocaleTimeString("pt-BR");
+            const div = document.createElement("div");
+            div.className = "log-entry " + classeCss;
+            div.innerText = `[${hora}] ${mensagem}`;
+            box.prepend(div);
+            while (box.children.length > 15) box.removeChild(box.lastChild);
+        }
+
+        // =========================================================================
+        // 1. GERENCIADOR DE BACKGROUND
+        // =========================================================================
+        const bgLayer = document.getElementById("bg-layer");
+        const bgVideo = document.getElementById("bg-video");
+        let presetAtual = 0;
+        const temasFundo = [
+            "radial-gradient(circle at 50% 32%, #113a26 0%, #06170e 55%, #000000 100%)",
+            "radial-gradient(circle at 50% 30%, #102a45 0%, #050e1a 60%, #000000 100%)",
+            "radial-gradient(circle at 50% 35%, #3d0e1e 0%, #140409 60%, #000000 100%)",
+            "#000000"
+        ];
+
+        ["background.jpg", "background.png", "background.webp", "fundo.jpg", "fundo.png"].forEach(arq => {
+            const imgTeste = new Image();
+            imgTeste.onload = () => {
+                bgVideo.style.display = "none";
+                bgLayer.style.backgroundImage = `url('${arq}')`;
+                registrarLogTela(`Background carregado: ${arq}`);
+            };
+            imgTeste.src = arq;
+        });
+
+        document.getElementById("btn-escolher-bg").onclick = (e) => {
+            e.stopPropagation();
+            document.getElementById("bg-file-input").click();
+        };
+
+        document.getElementById("bg-file-input").onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            if (file.type.startsWith("video/")) {
+                bgLayer.style.backgroundImage = "none";
+                bgVideo.src = url;
+                bgVideo.style.display = "block";
+                bgVideo.play();
+            } else {
+                bgVideo.pause();
+                bgVideo.style.display = "none";
+                bgLayer.style.backgroundImage = `url('${url}')`;
+            }
+        };
+
+        document.getElementById("btn-preset-bg").onclick = (e) => {
+            e.stopPropagation();
+            bgVideo.pause();
+            bgVideo.style.display = "none";
+            presetAtual = (presetAtual + 1) % temasFundo.length;
+            bgLayer.style.background = temasFundo[presetAtual];
+            bgLayer.style.backgroundSize = "cover";
+        };
+
+        // =========================================================================
+        // 2. MOTOR DE ÁUDIO NEURAL PT-BR
+        // =========================================================================
+        let somAtivo = true;
+        let audioCtx = null;
+        let analyser = null;
+        let dataArrayAudio = null;
+        let grinchFalando = false;
+        let intensidadeVoz = 0;
+        let playerAudioAtual = null;
+        let totalFotos = 0;
+
+        let reverbAtivo = true;
+        let convolverNode = null;
+        let wetGainNode = null;
+        let dryGainNode = null;
+        let gravandoMicrofone = false;
+        let streamMicrofone = null;
+        let micSourceNode = null;
+
+        function criarMonteCrumpitReverb() {
+            if (!audioCtx) return;
+            try {
+                const duration = 2.4;
+                const decay = 2.2;
+                const sampleRate = audioCtx.sampleRate;
+                const length = sampleRate * duration;
+                const impulse = audioCtx.createBuffer(2, length, sampleRate);
+                const left = impulse.getChannelData(0);
+                const right = impulse.getChannelData(1);
+
+                for (let i = 0; i < length; i++) {
+                    const n = i / length;
+                    const env = Math.pow(1 - n, decay);
+                    left[i]  = (Math.random() * 2 - 1) * env * (i % 180 < 5 ? 1.5 : 0.8);
+                    right[i] = (Math.random() * 2 - 1) * env * (i % 240 < 5 ? 1.5 : 0.8);
+                }
+
+                convolverNode = audioCtx.createConvolver();
+                convolverNode.buffer = impulse;
+
+                wetGainNode = audioCtx.createGain();
+                wetGainNode.gain.value = reverbAtivo ? 0.38 : 0.0;
+
+                dryGainNode = audioCtx.createGain();
+                dryGainNode.gain.value = 0.85;
+
+                convolverNode.connect(wetGainNode);
+                wetGainNode.connect(audioCtx.destination);
+                dryGainNode.connect(audioCtx.destination);
+            } catch(e) {
+                console.warn("Aviso ao criar Reverb Monte Crumpit:", e);
+            }
+        }
+
+        function inicializarAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 128;
+                dataArrayAudio = new Uint8Array(analyser.frequencyBinCount);
+                criarMonteCrumpitReverb();
+            }
+            if (audioCtx.state === "suspended") audioCtx.resume();
+        }
+
+        function tocarSinoNatalino() {
+            if (!audioCtx || !somAtivo) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(1760, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.7);
+                gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.7);
+                osc.connect(gain);
+                gain.connect(convolverNode || audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.7);
+            } catch(e) {}
+        }
+
+        // Rádio Natalina Procedural com Auto-Ducking
+        let radioNatalinaAtiva = true;
+        let gainRadioMusica = null;
+        let timerMusicaLoop = null;
+
+        function iniciarRadioNatalina() {
+            if (!audioCtx || gainRadioMusica) return;
+            try {
+                gainRadioMusica = audioCtx.createGain();
+                gainRadioMusica.gain.value = radioNatalinaAtiva ? 0.14 : 0.0;
+                gainRadioMusica.connect(convolverNode || audioCtx.destination);
+
+                // Acordes clássicos natalinos de Celesta / Caixinha de Música
+                const notasNatal = [523.25, 659.25, 783.99, 1046.50, 880.00, 698.46, 783.99, 587.33]; // C, E, G, C2, A, F, G, D
+                let idxNota = 0;
+
+                function tocarProximaNota() {
+                    if (!audioCtx || !radioNatalinaAtiva) return;
+                    const osc = audioCtx.createOscillator();
+                    const noteGain = audioCtx.createGain();
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(notasNatal[idxNota % notasNatal.length], audioCtx.currentTime);
+                    noteGain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+                    noteGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+                    osc.connect(noteGain);
+                    noteGain.connect(gainRadioMusica);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.6);
+                    idxNota++;
+                    timerMusicaLoop = setTimeout(tocarProximaNota, 420);
+                }
+                tocarProximaNota();
+            } catch(e) {}
+        }
+
+        function alternarRadioNatalina() {
+            inicializarAudio();
+            radioNatalinaAtiva = !radioNatalinaAtiva;
+            if (gainRadioMusica) gainRadioMusica.gain.value = radioNatalinaAtiva ? 0.14 : 0.0;
+            if (radioNatalinaAtiva && !timerMusicaLoop) iniciarRadioNatalina();
+            document.getElementById("btn-radio").innerText = radioNatalinaAtiva ? "📻 RÁDIO NATALINA: ON" : "📻 RÁDIO NATALINA: OFF";
+            document.getElementById("btn-radio").style.borderColor = radioNatalinaAtiva ? "#a855f7" : "#666";
+        }
+
+        // Risada Maquiavélica (Pegadinha Tecla 2)
+        function tocarRisadaMaligna() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.7);
+            g.gain.setValueAtTime(0.35, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.7);
+            osc.connect(g);
+            g.connect(convolverNode || audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.7);
+        }
+
+        // Som de Bola de Neve no Vidro (Pegadinha Tecla 1)
+        function tocarImpactoBolaNeve() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.25);
+            g.gain.setValueAtTime(0.6, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.25);
+        }
+
+        function tocarAlarmeInvasao() {
+            if (!audioCtx || !somAtivo) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = "sawtooth";
+                osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(950, audioCtx.currentTime + 0.22);
+                osc.frequency.linearRampToValueAtTime(520, audioCtx.currentTime + 0.44);
+                gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.65);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.65);
+            } catch(e) {}
+        }
+
+        async function alternarMicrofoneAoVivo() {
+            inicializarAudio();
+            if (!gravandoMicrofone) {
+                try {
+                    streamMicrofone = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    micSourceNode = audioCtx.createMediaStreamSource(streamMicrofone);
+
+                    // Shaper de voz ranzinza Jim Carrey: reforço de graves + leve drive + eco Monte Crumpit
+                    const bassBoost = audioCtx.createBiquadFilter();
+                    bassBoost.type = "lowshelf";
+                    bassBoost.frequency.value = 240;
+                    bassBoost.gain.value = 7.5;
+
+                    const micGain = audioCtx.createGain();
+                    micGain.gain.value = 1.35;
+
+                    micSourceNode.connect(bassBoost);
+                    bassBoost.connect(micGain);
+                    micGain.connect(analyser);
+                    micGain.connect(dryGainNode || audioCtx.destination);
+                    if (convolverNode && wetGainNode) micGain.connect(convolverNode);
+
+                    gravandoMicrofone = true;
+                    document.getElementById("btn-mic").innerText = "🔴 TRANSMITINDO AO VIVO (PARAR)";
+                    document.getElementById("btn-mic").style.background = "#ff0000";
+                    document.getElementById("btn-mic").style.borderColor = "#ffffff";
+                    registrarLogTela("🎙️ Microfone ativado! Sua voz está saindo como o Grinch com eco do Monte Crumpit!");
+                    aoIniciarFala();
+                } catch(err) {
+                    alert("Não foi possível acessar o microfone: " + err.message);
+                }
+            } else {
+                if (streamMicrofone) {
+                    streamMicrofone.getTracks().forEach(t => t.stop());
+                    streamMicrofone = null;
+                }
+                gravandoMicrofone = false;
+                document.getElementById("btn-mic").innerText = "🎙️ FALAR NO MICROFONE";
+                document.getElementById("btn-mic").style.background = "rgba(255, 204, 0, 0.2)";
+                document.getElementById("btn-mic").style.borderColor = "#ffcc00";
+                aoTerminarFala();
+                registrarLogTela("Microfone desativado.");
+            }
+        }
+
+        document.getElementById("btn-reverb").onclick = (e) => {
+            e.stopPropagation();
+            inicializarAudio();
+            reverbAtivo = !reverbAtivo;
+            if (wetGainNode) wetGainNode.gain.value = reverbAtivo ? 0.38 : 0.0;
+            document.getElementById("btn-reverb").innerText = reverbAtivo ? "🏔️ ECO CRUMPIT: ON" : "🏔️ ECO CRUMPIT: OFF";
+            document.getElementById("btn-reverb").style.borderColor = reverbAtivo ? "#38bdf8" : "#888";
+        };
+
+        document.getElementById("btn-mic").onclick = (e) => {
+            e.stopPropagation();
+            alternarMicrofoneAoVivo();
+        };
+
+        function aoIniciarFala() {
+            grinchFalando = true;
+            // Auto-Ducking da Rádio Natalina: abaixa suavemente o volume para destacar a voz
+            if (gainRadioMusica && radioNatalinaAtiva && audioCtx) {
+                try { gainRadioMusica.gain.linearRampToValueAtTime(0.02, audioCtx.currentTime + 0.35); } catch(e) {}
+            }
+            if (!outrosCardsOcultos && modoLegenda !== "OCULTA") {
+                speechBubble.classList.remove("oculto-forca");
+                speechBubble.style.opacity = 1;
+            }
+            if (timerAutoLegenda) clearTimeout(timerAutoLegenda);
+        }
+
+        function aoTerminarFala() {
+            grinchFalando = false;
+            intensidadeVoz = 0;
+            // Retorna suavemente o volume da Rádio Natalina
+            if (gainRadioMusica && radioNatalinaAtiva && audioCtx) {
+                try { gainRadioMusica.gain.linearRampToValueAtTime(0.14, audioCtx.currentTime + 1.2); } catch(e) {}
+            }
+            if (modoLegenda === "AUTO") {
+                timerAutoLegenda = setTimeout(() => { speechBubble.style.opacity = 0; }, 3000);
+            }
+        }
+
+        function tocarEfeitoCameraESino() {
+            if (!somAtivo) return;
+            inicializarAudio();
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+                setTimeout(() => {
+                    const osc = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+                    g.gain.setValueAtTime(0.10, audioCtx.currentTime);
+                    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+                    osc.connect(g); g.connect(audioCtx.destination);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.22);
+                }, idx * 65);
+            });
+        }
+
+        let timerFalaGarantido = null;
+
+        function reproduzirVozNeuralGrinch(audioDataUrl, textoFallback, callbackFim) {
+            if (!somAtivo) {
+                if (callbackFim) callbackFim();
+                return;
+            }
+            inicializarAudio();
+            if (playerAudioAtual) { playerAudioAtual.pause(); playerAudioAtual = null; }
+            if (timerFalaGarantido) clearTimeout(timerFalaGarantido);
+
+            aoIniciarFala();
+            const duracaoSeg = Math.max(4.5, (textoFallback || "").split(" ").length * 0.45);
+
+            let finalizou = false;
+            const encerrar = () => {
+                if (finalizou) return;
+                finalizou = true;
+                if (timerFalaGarantido) clearTimeout(timerFalaGarantido);
+                aoTerminarFala();
+                if (callbackFim) callbackFim();
+            };
+
+            timerFalaGarantido = setTimeout(encerrar, duracaoSeg * 1000);
+
+            if (audioDataUrl) {
+                const audio = new Audio(audioDataUrl);
+                playerAudioAtual = audio;
+                try {
+                    const source = audioCtx.createMediaElementSource(audio);
+                    const bassBoost = audioCtx.createBiquadFilter();
+                    bassBoost.type = "lowshelf";
+                    bassBoost.frequency.value = 240;
+                    bassBoost.gain.value = 6.5;
+
+                    source.connect(bassBoost);
+                    bassBoost.connect(analyser);
+
+                    if (convolverNode && wetGainNode) {
+                        bassBoost.connect(convolverNode);
+                    }
+                    bassBoost.connect(dryGainNode || audioCtx.destination);
+                } catch(e) {}
+
+                audio.onplay = aoIniciarFala;
+                audio.onended = encerrar;
+                audio.onerror = () => falarFallbackNavegadorPtBr(textoFallback, encerrar);
+                audio.play().catch(() => falarFallbackNavegadorPtBr(textoFallback, encerrar));
+            } else {
+                falarFallbackNavegadorPtBr(textoFallback, encerrar);
+            }
+        }
+
+        function falarFallbackNavegadorPtBr(texto, onFinish) {
+            if (!('speechSynthesis' in window)) {
+                if (onFinish) onFinish();
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(texto);
+            utter.lang = "pt-BR";
+            utter.pitch = 0.70;
+            utter.rate = 1.05;
+            const vozes = window.speechSynthesis.getVoices();
+            const vozBr = vozes.find(v => v.lang.includes("pt-BR") || v.lang.includes("pt_BR"));
+            if (vozBr) utter.voice = vozBr;
+            utter.onstart = aoIniciarFala;
+            utter.onend = () => {
+                aoTerminarFala();
+                if (onFinish) onFinish();
+            };
+            utter.onerror = () => {
+                aoTerminarFala();
+                if (onFinish) onFinish();
+            };
+            window.speechSynthesis.speak(utter);
+        }
+
+        document.getElementById("btn-voz").onclick = (e) => {
+            e.stopPropagation();
+            inicializarAudio();
+            somAtivo = !somAtivo;
+            document.getElementById("btn-voz").innerText = somAtivo ? "🔊 VOZ PT-BR: ATIVA" : "🔇 VOZ PT-BR: MUDA";
+            if (!somAtivo && playerAudioAtual) playerAudioAtual.pause();
+        };
+
+        // =========================================================================
+        // 3. CENA 3D E NEVE SUAVE
+        // =========================================================================
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setClearColor(0x000000, 0);
+        document.getElementById("webgl-container").appendChild(renderer.domElement);
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        camera.position.set(0, 0.25, 5.4);
+        camera.lookAt(0, -0.2, 0);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 1.35));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
+        keyLight.position.set(2, 5, 6);
+        scene.add(keyLight);
+
+        const rimLightGreen = new THREE.PointLight(0x39ff14, 2.5, 16);
+        rimLightGreen.position.set(-2.5, 2, 3);
+        const rimLightWarm = new THREE.PointLight(0xffaa44, 1.8, 16);
+        rimLightWarm.position.set(2.5, 2, 3);
+        scene.add(rimLightGreen, rimLightWarm);
+
+        // Holofote de Prisão / Torre Rastreadora (Acompanha a pessoa em tempo real)
+        const holofoteTorre = new THREE.SpotLight(0xffffff, 3.2, 22, Math.PI / 6.5, 0.45, 1.2);
+        holofoteTorre.position.set(0, 6.5, 3.5);
+        const alvoHolofote = new THREE.Object3D();
+        scene.add(alvoHolofote);
+        holofoteTorre.target = alvoHolofote;
+        scene.add(holofoteTorre);
+
+        // Modo Noturno Automático (Após as 22h, olhos neon verdes fluorescentes)
+        const horaAtualSistema = new Date().getHours();
+        if (horaAtualSistema >= 22 || horaAtualSistema < 6) {
+            keyLight.intensity = 0.95;
+            rimLightGreen.intensity = 4.2;
+            rimLightGreen.color.setHex(0x00ff66);
+        }
+
+        function criarTexturaFlocoDeNeve() {
+            const c = document.createElement("canvas");
+            c.width = 64; c.height = 64;
+            const ctx = c.getContext("2d");
+            const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+            grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+            grad.addColorStop(0.5, "rgba(200, 255, 220, 0.6)");
+            grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+            ctx.fillStyle = grad;
+            ctx.beginPath(); ctx.arc(32, 32, 30, 0, Math.PI * 2); ctx.fill();
+            return new THREE.CanvasTexture(c);
+        }
+
+        const snowGeo = new THREE.BufferGeometry();
+        const snowVerts = [];
+        for (let i = 0; i < 900; i++) {
+            snowVerts.push((Math.random() - 0.5) * 28, (Math.random() - 0.5) * 18, -2 - Math.random() * 15);
+        }
+        snowGeo.setAttribute('position', new THREE.Float32BufferAttribute(snowVerts, 3));
+        const snowParticles = new THREE.Points(snowGeo, new THREE.PointsMaterial({
+            size: 0.22, map: criarTexturaFlocoDeNeve(), transparent: true, opacity: 0.85,
+            depthWrite: false, blending: THREE.AdditiveBlending
+        }));
+        scene.add(snowParticles);
+
+        const PISO_Y = -1.65;
+        const glowCanvas = document.createElement("canvas");
+        glowCanvas.width = 256; glowCanvas.height = 256;
+        const gCtx = glowCanvas.getContext("2d");
+        const radGrad = gCtx.createRadialGradient(128, 128, 10, 128, 128, 120);
+        radGrad.addColorStop(0, "rgba(57, 255, 20, 0.60)");
+        radGrad.addColorStop(0.55, "rgba(255, 0, 85, 0.25)");
+        radGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        gCtx.fillStyle = radGrad;
+        gCtx.fillRect(0, 0, 256, 256);
+
+        const pisoGlow = new THREE.Mesh(
+            new THREE.PlaneGeometry(3.2, 3.2),
+            new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(glowCanvas), transparent: true, depthWrite: false })
+        );
+        pisoGlow.rotation.x = -Math.PI / 2;
+        pisoGlow.position.set(0, PISO_Y, 0);
+        scene.add(pisoGlow);
+
+        // =========================================================================
+        // 4. AUTO-RIGGER COM ISOLAMENTO DA ROUPA (SÓ MOVE OS BRAÇOS/MÃOS, NUNCA A SAIA DO CASACO!)
+        // =========================================================================
+        const gltfLoader = new THREE.GLTFLoader();
+        const texLoader = new THREE.TextureLoader();
+
+        const grinchWalker = new THREE.Group();
+        grinchWalker.position.set(0, PISO_Y, 0);
+        scene.add(grinchWalker);
+
+        const grinchBodyAnim = new THREE.Group();
+        grinchWalker.add(grinchBodyAnim);
+
+        let escalaUsuario = 1.05;
+        let offsetRotacaoY = 0;
+        let offsetAlturaY = 0.15;
+
+        const malhasDeformaveis = [];
+        let limitesModelo = { minX: -0.8, maxX: 0.8, minY: 0, maxY: 3.15, minZ: -0.5, maxZ: 0.5, alt: 3.15, larg: 1.6 };
+
+        const poseArticulada = {
+            bracoEsqZ: 0, bracoEsqX: 0, cotoveloEsqZ: 0,
+            bracoDirZ: 0, bracoDirX: 0, cotoveloDirZ: 0,
+            coxaEsqX: 0, coxaEsqZ: 0, joelhoEsqX: 0,
+            coxaDirX: 0, coxaDirZ: 0, joelhoDirX: 0,
+            colunaX: 0, colunaY: 0, colunaZ: 0,
+            cabecaX: 0, cabecaY: 0, cabecaZ: 0,
+            agachamentoY: 0
+        };
+
+        // =========================================================================
+        // FASES 2 E 3: BIOMECÂNICA, OLHAR ORGÂNICO, GORRO DINÂMICO E SINCRONIA LABIAL
+        // =========================================================================
+        let sacadaX = 0, sacadaY = 0, proximaSacada = 0;
+        let aberturaBoca = 0, aberturaBocaAlvo = 0, esticaBoca = 0;
+        let piscandoFator = 0, tempoProximaPiscada = 2.0;
+        let arquearSobrancelha = 0;
+        let gorroVelX = 0, gorroInerciaX = 0, gorroVelZ = 0, gorroInerciaZ = 0;
+        let gestoTeatralAtual = null;
+        let tempoInicioGesto = 0;
+
+        // Gerenciamento de Animações Nativas Skeletal (SkinnedMesh / Mixamo)
+        let mixerAnimacao = null;
+        let acoesAnimacao = {};
+        let acaoAnimAtual = null;
+        let modeloComAnimacoesNativas = false;
+        let malhaMorphExpressao = null;
+        let tipoModeloAtivo = "grinch";
+
+        const texFurGrinch = texLoader.load('modelo_grinch/textures/Grinch_Fur_Rim_Texture_Mask_Color_baseColor.png', t => { t.flipY = false; }, undefined, () => {});
+        const texAddonsGrinch = texLoader.load('modelo_grinch/textures/Add-ons_baseColor.png', t => { t.flipY = false; }, undefined, () => {});
+
+        function converterMaterialParaStandardSeguro(node, matOriginal, ehPastaGrinch) {
+            let textura = null;
+            if (matOriginal) {
+                textura = matOriginal.map ||
+                          (matOriginal.uniforms && matOriginal.uniforms.diffuseMap && matOriginal.uniforms.diffuseMap.value) ||
+                          (matOriginal.uniforms && matOriginal.uniforms.map && matOriginal.uniforms.map.value) ||
+                          null;
+            }
+            const nomeMesh = (node.name || "").toLowerCase();
+            const nomeMat  = (matOriginal && matOriginal.name ? matOriginal.name : "").toLowerCase();
+
+            if (!textura && ehPastaGrinch) {
+                if (nomeMesh.includes("add") || nomeMat.includes("add") || nomeMesh.includes("hat") || nomeMesh.includes("santa") || nomeMesh.includes("eye")) {
+                    textura = texAddonsGrinch;
+                } else {
+                    textura = texFurGrinch;
+                }
+            }
+
+            let corBase = new THREE.Color(0xffffff);
+            if (matOriginal && matOriginal.color) corBase.copy(matOriginal.color);
+
+            return new THREE.MeshStandardMaterial({
+                map: textura, color: corBase, roughness: 0.5, metalness: 0.05, side: THREE.DoubleSide
+            });
+        }
+
+        function smoothstep(edge0, edge1, x) {
+            const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+            return t * t * (3 - 2 * t);
+        }
+
+        function montarGrinchComAutoRigging(gltf) {
+            while (grinchBodyAnim.children.length > 0) {
+                grinchBodyAnim.remove(grinchBodyAnim.children[0]);
+            }
+            malhasDeformaveis.length = 0;
+
+            const rawModel = gltf.scene;
+            rawModel.position.set(0, 0, 0);
+            rawModel.scale.set(1, 1, 1);
+            rawModel.updateMatrixWorld(true);
+
+            const box = new THREE.Box3().setFromObject(rawModel);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const maiorDim = Math.max(size.x, size.y, size.z, 0.001);
+            const escalaIdeal = 3.15 / maiorDim;
+
+            rawModel.scale.set(escalaIdeal, escalaIdeal, escalaIdeal);
+            rawModel.updateMatrixWorld(true);
+
+            const boxEsc = new THREE.Box3().setFromObject(rawModel);
+            const centerEsc = new THREE.Vector3();
+            boxEsc.getCenter(centerEsc);
+
+            rawModel.position.set(-centerEsc.x, -boxEsc.min.y, -centerEsc.z);
+            rawModel.updateMatrixWorld(true);
+
+            const boxFinal = new THREE.Box3().setFromObject(rawModel);
+            limitesModelo = {
+                minX: boxFinal.min.x, maxX: boxFinal.max.x,
+                minY: boxFinal.min.y, maxY: boxFinal.max.y,
+                minZ: boxFinal.min.z, maxZ: boxFinal.max.z,
+                alt: Math.max(0.5, boxFinal.max.y - boxFinal.min.y),
+                larg: Math.max(0.5, boxFinal.max.x - boxFinal.min.x)
+            };
+
+            const H = limitesModelo.alt;
+            const W2 = limitesModelo.larg * 0.5;
+
+            let totalVertices = 0;
+            rawModel.traverse(node => {
+                if (node.isMesh && node.geometry && node.geometry.attributes.position) {
+                    node.frustumCulled = false;
+                    node.onBeforeRender = function() {};
+
+                    if (Array.isArray(node.material)) {
+                        node.material = node.material.map(m => converterMaterialParaStandardSeguro(node, m, true));
+                    } else {
+                        node.material = converterMaterialParaStandardSeguro(node, node.material, true);
+                    }
+
+                    node.geometry = node.geometry.clone();
+                    const posAttr = node.geometry.attributes.position;
+                    const count = posAttr.count;
+                    totalVertices += count;
+
+                    const matParaRaiz = node.matrixWorld.clone();
+                    const matRaizParaLocal = matParaRaiz.clone().invert();
+
+                    const nomeMesh = (node.name || "").toLowerCase();
+                    // Identifica com 100% de precisão a malha da Face (Object_177 no GLTF) e o Gorro (Object_179)
+                    const ehMalhaFace = (node.name === "Object_177") ||
+                                        nomeMesh.includes("face") ||
+                                        (node.material && node.material.name && node.material.name.toLowerCase().includes("fur"));
+
+                    const ehMalhaSombrero = (node.name === "Object_179") ||
+                                            nomeMesh.includes("sombrero") ||
+                                            nomeMesh.includes("hat");
+
+                    const restRootPos = new Float32Array(count * 3);
+                    const pesos = new Float32Array(count * 10); // [wBracoE, wBracoD, wPernaE, wPernaD, wCabeca, wColuna, wMandibula, wGorro, wOlhos, wSobrancelha]
+
+                    let cMandibula = 0, cOlhos = 0, cSobr = 0;
+
+                    const vTemp = new THREE.Vector3();
+                    for (let i = 0; i < count; i++) {
+                        vTemp.fromBufferAttribute(posAttr, i).applyMatrix4(matParaRaiz);
+                        restRootPos[i * 3]     = vTemp.x;
+                        restRootPos[i * 3 + 1] = vTemp.y;
+                        restRootPos[i * 3 + 2] = vTemp.z;
+
+                        const uy = (vTemp.y - limitesModelo.minY) / H;
+                        const ux = vTemp.x / W2;
+                        const uz = vTemp.z / H;
+                        const absUx = Math.abs(ux);
+
+                        // 1. Braços / Mãos isolados cirurgicamente:
+                        let wBraco = 0;
+                        if (uy > 0.20 && uy < 0.52 && uz > -0.025) {
+                            const limiteInternoCasaco = 0.40 + Math.max(0, (0.52 - uy) * 1.42);
+                            wBraco = smoothstep(limiteInternoCasaco, limiteInternoCasaco + 0.14, absUx) *
+                                     smoothstep(0.20, 0.24, uy) *
+                                     (1.0 - smoothstep(0.48, 0.52, uy));
+                        }
+
+                        // 2. Pernas: abaixo da barra do casaco
+                        const wPerna = 1.0 - smoothstep(0.23, 0.28, uy);
+
+                        // 3. Cabeça: acima do pescoço (topo do pescoço uy > 0.64)
+                        const wCabeca = smoothstep(0.63, 0.69, uy);
+
+                        // 4. Coluna: tronco superior
+                        const wColuna = smoothstep(0.29, 0.38, uy) * (1.0 - smoothstep(0.62, 0.68, uy));
+
+                        // 5. Mandíbula / Boca REAL do Grinch (apenas na Face, acima do pescoço):
+                        let wMandibula = 0;
+                        if (ehMalhaFace && uy >= 0.66 && uy <= 0.77 && uz > -0.015) {
+                            wMandibula = smoothstep(0.66, 0.69, uy) * (1.0 - smoothstep(0.74, 0.77, uy)) *
+                                         smoothstep(-0.015, 0.025, uz);
+                            if (wMandibula > 0.01) cMandibula++;
+                        }
+
+                        // 6. Gorro de Papai Noel:
+                        let wGorro = 0;
+                        if (ehMalhaSombrero || uy > 0.82) {
+                            wGorro = smoothstep(0.82, 0.94, uy);
+                        }
+
+                        // 7. Olhos e Pálpebras (apenas na Face):
+                        let wOlhos = 0;
+                        if (ehMalhaFace && uy >= 0.76 && uy <= 0.84 && uz > 0.005) {
+                            wOlhos = smoothstep(0.76, 0.78, uy) * (1.0 - smoothstep(0.82, 0.84, uy));
+                            if (wOlhos > 0.01) cOlhos++;
+                        }
+
+                        // 8. Sobrancelhas Sarcásticas:
+                        let wSobrancelha = 0;
+                        if (ehMalhaFace && uy >= 0.81 && uy <= 0.88 && uz > -0.01) {
+                            wSobrancelha = smoothstep(0.81, 0.83, uy) * (1.0 - smoothstep(0.86, 0.88, uy));
+                            if (wSobrancelha > 0.01) cSobr++;
+                        }
+
+                        pesos[i * 10 + 0] = ux < 0 ? wBraco : 0;
+                        pesos[i * 10 + 1] = ux >= 0 ? wBraco : 0;
+                        pesos[i * 10 + 2] = ux < 0 ? wPerna : 0;
+                        pesos[i * 10 + 3] = ux >= 0 ? wPerna : 0;
+                        pesos[i * 10 + 4] = wCabeca;
+                        pesos[i * 10 + 5] = wColuna;
+                        pesos[i * 10 + 6] = wMandibula;
+                        pesos[i * 10 + 7] = wGorro;
+                        pesos[i * 10 + 8] = wOlhos;
+                        pesos[i * 10 + 9] = wSobrancelha;
+                    }
+                    if (ehMalhaFace) {
+                        console.log(`[FACE GRINCH CALIBRADA] Vértices -> Boca: ${cMandibula}, Olhos: ${cOlhos}, Sobrancelhas: ${cSobr}`);
+                    }
+
+                    malhasDeformaveis.push({
+                        posAttr,
+                        count,
+                        restRootPos,
+                        pesos,
+                        matRaizParaLocal
+                    });
+                }
+            });
+
+            grinchBodyAnim.add(rawModel);
+            registrarLogTela(`Grinch 3D carregado com isolamento de roupa ativo (${totalVertices} vértices)!`);
+        }
+
+        function rotacionarPonto(x, y, z, px, py, pz, rx, ry, rz, peso) {
+            if (peso <= 0.001) return [x, y, z];
+            const ax = rx * peso, ay = ry * peso, az = rz * peso;
+            let dx = x - px, dy = y - py, dz = z - pz;
+
+            if (Math.abs(az) > 0.001) {
+                const cz = Math.cos(az), sz = Math.sin(az);
+                const nx = dx * cz - dy * sz;
+                const ny = dx * sz + dy * cz;
+                dx = nx; dy = ny;
+            }
+            if (Math.abs(ax) > 0.001) {
+                const cx = Math.cos(ax), sx = Math.sin(ax);
+                const ny = dy * cx - dz * sx;
+                const nz = dy * sx + dz * cx;
+                dy = ny; dz = nz;
+            }
+            if (Math.abs(ay) > 0.001) {
+                const cy = Math.cos(ay), sy = Math.sin(ay);
+                const nx = dx * cy + dz * sy;
+                const nz = -dx * sy + dz * cy;
+                dx = nx; dz = nz;
+            }
+            return [px + dx, py + dy, pz + dz];
+        }
+
+        function aplicarDeformacaoEsqueleticaNosVertices() {
+            if (malhasDeformaveis.length === 0) return;
+
+            const H = limitesModelo.alt;
+            const W2 = limitesModelo.larg * 0.5;
+
+            // Pivôs posicionados exatamente nos ombros/cotovelos externos da manga para não puxar o casaco!
+            const ombroEsqX = -0.42 * W2, ombroDirX = 0.42 * W2, ombroY = 0.49 * H;
+            const cotovEsqX = -0.62 * W2, cotovDirX = 0.62 * W2, cotovY = 0.39 * H;
+            const quadEsqX  = -0.15 * W2, quadDirX  = 0.15 * W2, quadY  = 0.27 * H;
+            const joelhoY   = 0.15 * H;
+            const cinturaY  = 0.32 * H;
+            const pescocoY  = 0.67 * H; // Topo do pescoço (base do queixo/crânio do Grinch)
+
+            const vLocal = new THREE.Vector3();
+
+            for (let m = 0; m < malhasDeformaveis.length; m++) {
+                const item = malhasDeformaveis[m];
+                const { posAttr, count, restRootPos, pesos, matRaizParaLocal } = item;
+                const arrOut = posAttr.array;
+
+                for (let i = 0; i < count; i++) {
+                    const i3 = i * 3;
+                    const i10 = i * 10;
+                    let x = restRootPos[i3];
+                    let y = restRootPos[i3 + 1];
+                    let z = restRootPos[i3 + 2];
+
+                    const wBracoE      = pesos[i10 + 0];
+                    const wBracoD      = pesos[i10 + 1];
+                    const wPernaE      = pesos[i10 + 2];
+                    const wPernaD      = pesos[i10 + 3];
+                    const wCabeca      = pesos[i10 + 4];
+                    const wColuna      = pesos[i10 + 5];
+                    const wMandibula   = pesos[i10 + 6];
+                    const wGorro       = pesos[i10 + 7];
+                    const wOlhos       = pesos[i10 + 8];
+                    const wSobrancelha = pesos[i10 + 9];
+
+                    // 1. Sincronia Labial Real: Mandíbula, queixo e lábio inferior abrem e projetam com nitidez
+                    if (wMandibula > 0.001 && aberturaBoca > 0.001) {
+                        y -= aberturaBoca * 0.16 * wMandibula;
+                        z += aberturaBoca * 0.07 * wMandibula;
+                        x += (x >= 0 ? 1 : -1) * esticaBoca * 0.04 * wMandibula;
+                    }
+
+                    // 2. Olhos e Pálpebras: Piscar orgânico bem visível
+                    if (wOlhos > 0.001 && piscandoFator > 0.001) {
+                        y -= piscandoFator * 0.08 * wOlhos;
+                        z -= piscandoFator * 0.02 * wOlhos;
+                    }
+
+                    // 3. Sobrancelhas: Arqueadas com deboche e sarcasmo Jim Carrey
+                    if (wSobrancelha > 0.001 && Math.abs(arquearSobrancelha) > 0.001) {
+                        y += arquearSobrancelha * 0.05 * wSobrancelha;
+                    }
+
+                    // 4. Gorro de Papai Noel: Física de Mola Inercial
+                    if (wGorro > 0.001) {
+                        const fatorAlturaGorro = Math.max(0, (restRootPos[i3 + 1] - 0.82 * H) / (0.18 * H));
+                        x += gorroInerciaX * fatorAlturaGorro * 1.5 * wGorro;
+                        z += gorroInerciaZ * fatorAlturaGorro * 1.5 * wGorro;
+                    }
+
+                    // 1. Pernas e Joelhos
+                    if (wPernaE > 0.001) {
+                        if (y < joelhoY) {
+                            const wJoelho = smoothstep(joelhoY, joelhoY - 0.07 * H, y);
+                            [x, y, z] = rotacionarPonto(x, y, z, quadEsqX, joelhoY, 0, poseArticulada.joelhoEsqX, 0, 0, wJoelho);
+                        }
+                        [x, y, z] = rotacionarPonto(x, y, z, quadEsqX, quadY, 0, poseArticulada.coxaEsqX, 0, poseArticulada.coxaEsqZ, wPernaE);
+                    }
+                    else if (wPernaD > 0.001) {
+                        if (y < joelhoY) {
+                            const wJoelho = smoothstep(joelhoY, joelhoY - 0.07 * H, y);
+                            [x, y, z] = rotacionarPonto(x, y, z, quadDirX, joelhoY, 0, poseArticulada.joelhoDirX, 0, 0, wJoelho);
+                        }
+                        [x, y, z] = rotacionarPonto(x, y, z, quadDirX, quadY, 0, poseArticulada.coxaDirX, 0, poseArticulada.coxaDirZ, wPernaD);
+                    }
+
+                    // 2. Braços, Antebraços e Mãos (Sem puxar o casaco!)
+                    if (wBracoE > 0.001) {
+                        if (y < cotovY || x < cotovEsqX) {
+                            const wCotov = smoothstep(cotovY + 0.03 * H, cotovY - 0.07 * H, y);
+                            [x, y, z] = rotacionarPonto(x, y, z, cotovEsqX, cotovY, 0, 0, 0, poseArticulada.cotoveloEsqZ, wCotov);
+                        }
+                        [x, y, z] = rotacionarPonto(x, y, z, ombroEsqX, ombroY, 0, poseArticulada.bracoEsqX, 0, poseArticulada.bracoEsqZ, wBracoE);
+                    }
+                    else if (wBracoD > 0.001) {
+                        if (y < cotovY || x > cotovDirX) {
+                            const wCotov = smoothstep(cotovY + 0.03 * H, cotovY - 0.07 * H, y);
+                            [x, y, z] = rotacionarPonto(x, y, z, cotovDirX, cotovY, 0, 0, 0, poseArticulada.cotoveloDirZ, wCotov);
+                        }
+                        [x, y, z] = rotacionarPonto(x, y, z, ombroDirX, ombroY, 0, poseArticulada.bracoDirX, 0, poseArticulada.bracoDirZ, wBracoD);
+                    }
+
+                    // 3. Cabeça e Gorro
+                    if (wCabeca > 0.001) {
+                        [x, y, z] = rotacionarPonto(x, y, z, 0, pescocoY, 0, poseArticulada.cabecaX, poseArticulada.cabecaY, poseArticulada.cabecaZ, wCabeca);
+                    }
+
+                    // 4. Coluna e Cintura
+                    if (wColuna > 0.001) {
+                        [x, y, z] = rotacionarPonto(x, y, z, 0, cinturaY, 0, poseArticulada.colunaX, poseArticulada.colunaY, poseArticulada.colunaZ, wColuna);
+                    }
+
+                    // 5. Agachamento mantendo os pés fixos no chão
+                    if (poseArticulada.agachamentoY > 0.001 && y > 0.04 * H) {
+                        const fatorAgacha = smoothstep(0.04 * H, 0.28 * H, y);
+                        y -= poseArticulada.agachamentoY * fatorAgacha;
+                        const fatorJoelho = Math.sin(smoothstep(0.04 * H, 0.28 * H, y) * Math.PI);
+                        z += poseArticulada.agachamentoY * 0.40 * fatorJoelho;
+                    }
+
+                    vLocal.set(x, y, z).applyMatrix4(matRaizParaLocal);
+                    arrOut[i3]     = vLocal.x;
+                    arrOut[i3 + 1] = vLocal.y;
+                    arrOut[i3 + 2] = vLocal.z;
+                }
+                posAttr.needsUpdate = true;
+            }
+        }
+
+        function tocarAcaoAnimacao(nomeDesejado, duracaoFade = 0.35) {
+            if (!mixerAnimacao || Object.keys(acoesAnimacao).length === 0) return;
+            nomeDesejado = nomeDesejado.toLowerCase();
+
+            let clipEscolhido = acoesAnimacao[nomeDesejado];
+            if (!clipEscolhido) {
+                for (const k in acoesAnimacao) {
+                    if (k.includes(nomeDesejado) || nomeDesejado.includes(k)) {
+                        clipEscolhido = acoesAnimacao[k];
+                        break;
+                    }
+                }
+            }
+            if (!clipEscolhido) {
+                clipEscolhido = acoesAnimacao["idle"] || Object.values(acoesAnimacao)[0];
+            }
+
+            if (clipEscolhido && clipEscolhido !== acaoAnimAtual) {
+                if (acaoAnimAtual) acaoAnimAtual.fadeOut(duracaoFade);
+                clipEscolhido.reset().fadeIn(duracaoFade).play();
+                acaoAnimAtual = clipEscolhido;
+            }
+        }
+
+        function montarModeloUniversal(gltf, nomeAmigavel = "Modelo") {
+            while (grinchBodyAnim.children.length > 0) {
+                grinchBodyAnim.remove(grinchBodyAnim.children[0]);
+            }
+            malhasDeformaveis.length = 0;
+            if (mixerAnimacao) {
+                mixerAnimacao.stopAllAction();
+                mixerAnimacao = null;
+            }
+            acoesAnimacao = {};
+            acaoAnimAtual = null;
+            malhaMorphExpressao = null;
+
+            const rawModel = gltf.scene;
+            rawModel.position.set(0, 0, 0);
+            rawModel.scale.set(1, 1, 1);
+            rawModel.updateMatrixWorld(true);
+
+            const box = new THREE.Box3().setFromObject(rawModel);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const maiorDim = Math.max(size.x, size.y, size.z, 0.001);
+            const escalaIdeal = 3.15 / maiorDim;
+
+            rawModel.scale.set(escalaIdeal, escalaIdeal, escalaIdeal);
+            rawModel.updateMatrixWorld(true);
+
+            const boxEsc = new THREE.Box3().setFromObject(rawModel);
+            const centerEsc = new THREE.Vector3();
+            boxEsc.getCenter(centerEsc);
+
+            rawModel.position.set(-centerEsc.x, -boxEsc.min.y, -centerEsc.z);
+            rawModel.updateMatrixWorld(true);
+
+            const temAnimacoes = gltf.animations && gltf.animations.length > 0;
+            const ehSkinned = rawModel.getObjectByProperty('isSkinnedMesh', true) !== undefined;
+
+            if (temAnimacoes && ehSkinned) {
+                modeloComAnimacoesNativas = true;
+                mixerAnimacao = new THREE.AnimationMixer(rawModel);
+                gltf.animations.forEach(clip => {
+                    const action = mixerAnimacao.clipAction(clip);
+                    acoesAnimacao[clip.name.toLowerCase()] = action;
+                });
+
+                // Detecta mesh com morph targets de expressão facial
+                rawModel.traverse(node => {
+                    if (node.isMesh && node.morphTargetDictionary) {
+                        malhaMorphExpressao = node;
+                    }
+                    if (node.isMesh) {
+                        node.frustumCulled = false;
+                        node.castShadow = true;
+                    }
+                });
+
+                grinchBodyAnim.add(rawModel);
+                tocarAcaoAnimacao("idle");
+                registrarLogTela(`✅ ${nomeAmigavel} carregado com ESQUELETO RIGGED e ${gltf.animations.length} animações!`);
+            } else {
+                // Modelo estático (ex: Grinch original): usa auto-rig procedural
+                modeloComAnimacoesNativas = false;
+                montarGrinchComAutoRigging(gltf);
+            }
+        }
+
+        function carregarModelo(url, nomeAmigavel) {
+            registrarLogTela(`Carregando modelo 3D: ${nomeAmigavel}...`);
+            gltfLoader.load(
+                url,
+                (gltf) => montarModeloUniversal(gltf, nomeAmigavel),
+                undefined,
+                (err) => {
+                    console.error("Erro ao carregar modelo:", err);
+                    registrarLogTela(`⚠️ Erro ao carregar ${nomeAmigavel}: ${err.message || err}`);
+                }
+            );
+        }
+
+        // Carrega o Grinch inicialmente
+        carregarModelo('modelo_grinch/scene.gltf', 'Grinch Natalino');
+
+        // Controles dos botões de troca de modelo
+        document.getElementById("btn-mod-grinch").onclick = (e) => {
+            e.stopPropagation();
+            tipoModeloAtivo = "grinch";
+            carregarModelo('modelo_grinch/scene.gltf', 'Grinch Original (Estátua)');
+        };
+
+        document.getElementById("btn-mod-robot").onclick = (e) => {
+            e.stopPropagation();
+            tipoModeloAtivo = "robot";
+            carregarModelo('RobotExpressive.glb', 'Robô Expressivo Natalino (Rigged + Animações)');
+        };
+
+        document.getElementById("btn-mod-xbot").onclick = (e) => {
+            e.stopPropagation();
+            tipoModeloAtivo = "xbot";
+            carregarModelo('Xbot.glb', 'X-Bot Humanoide Mixamo (Rigged)');
+        };
+
+        // Carregar arquivo local .GLB / .GLTF
+        document.getElementById("input-modelo-custom").onchange = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                gltfLoader.parse(
+                    evt.target.result,
+                    '',
+                    (gltf) => montarModeloUniversal(gltf, `Arquivo: ${file.name}`),
+                    (err) => registrarLogTela(`⚠️ Erro ao processar ${file.name}: ${err}`)
+                );
+            };
+            reader.readAsArrayBuffer(file);
+        };
+
+        // Suporte a Drag-and-Drop de arquivos .GLB na janela
+        window.addEventListener('dragover', (e) => e.preventDefault());
+        window.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                const file = e.dataTransfer.files[0];
+                if (file.name.toLowerCase().endsWith('.glb') || file.name.toLowerCase().endsWith('.gltf')) {
+                    const reader = new FileReader();
+                    reader.onload = function(evt) {
+                        gltfLoader.parse(
+                            evt.target.result,
+                            '',
+                            (gltf) => montarModeloUniversal(gltf, `Drop: ${file.name}`),
+                            (err) => registrarLogTela(`⚠️ Erro ao ler drop: ${err}`)
+                        );
+                    };
+                    reader.readAsArrayBuffer(file);
+                }
+            }
+        });
+
+        document.getElementById("btn-zoom-in").onclick  = (e) => { e.stopPropagation(); escalaUsuario *= 1.12; };
+        document.getElementById("btn-zoom-out").onclick = (e) => { e.stopPropagation(); escalaUsuario *= 0.89; };
+        document.getElementById("btn-rot-esq").onclick  = (e) => { e.stopPropagation(); offsetRotacaoY -= 0.35; };
+        document.getElementById("btn-rot-dir").onclick  = (e) => { e.stopPropagation(); offsetRotacaoY += 0.35; };
+        document.getElementById("btn-pos-up").onclick   = (e) => { e.stopPropagation(); offsetAlturaY += 0.18; };
+        document.getElementById("btn-pos-down").onclick = (e) => { e.stopPropagation(); offsetAlturaY -= 0.18; };
+
+        // =========================================================================
+        // 5. COREOGRAFIAS E COMPORTAMENTOS AUTÔNOMOS DO GRINCH (ÂNGULOS NATURAIS!)
+        // =========================================================================
+        const LISTA_ACOES = [
+            { id: "ACENAR_RUA",    nome: "👋 ACENANDO PARA A GARAGEM!",            duracao: 5.5 },
+            { id: "CAMINHANDO",    nome: "👣 CAMINHANDO SORRATEIRO PELA TELA!",    duracao: 6.5 },
+            { id: "DANCA_FESTA",   nome: "🕺 DANÇANDO O PASSINHO DO GRINCH!",      duracao: 6.5 },
+            { id: "ABAIXAR_ESPIAR",nome: "🕵️ ABAIXANDO PARA ESPIAR ESCONDIDO!",    duracao: 5.5 },
+            { id: "CLOSEUP_LENTE", nome: "👀 CHEGANDO PERTINHO DA CÂMERA!",        duracao: 5.5 },
+            { id: "POLICHINELO",   nome: "🤸 PULANDO E COMEMORANDO NO PALCO!",     duracao: 5.5 },
+            { id: "PASSINHO_CHUTE",nome: "🦵 CHUTANDO E REBOLANDO NO RITMO!",      duracao: 6.0 }
+        ];
+
+        let idxAcao = 0;
+        let acaoAtual = LISTA_ACOES[0];
+        let inicioAcao = 0;
+        let posAtualX = 0, posAtualZ = 0;
+        let destinoX = 0, destinoZ = 0;
+        let alvoOlharCameraX = 0;
+
+        const alvoArt = {
+            bracoEsqZ: 0, bracoEsqX: 0, cotoveloEsqZ: 0,
+            bracoDirZ: 0, bracoDirX: 0, cotoveloDirZ: 0,
+            coxaEsqX: 0, coxaEsqZ: 0, joelhoEsqX: 0,
+            coxaDirX: 0, coxaDirZ: 0, joelhoDirX: 0,
+            colunaX: 0, colunaY: 0, colunaZ: 0,
+            cabecaX: 0, cabecaY: 0, cabecaZ: 0,
+            agachamentoY: 0
+        };
+
+        function sortearNovaAcaoGrinch(avancarProximo = false) {
+            if (avancarProximo) {
+                idxAcao = (idxAcao + 1) % LISTA_ACOES.length;
+                acaoAtual = LISTA_ACOES[idxAcao];
+            } else {
+                acaoAtual = LISTA_ACOES[Math.floor(Math.random() * LISTA_ACOES.length)];
+            }
+            inicioAcao = clock.getElapsedTime();
+
+            if (acaoAtual.id === "CAMINHANDO") {
+                destinoX = posAtualX >= 0 ? -1.85 - Math.random() * 0.6 : 1.85 + Math.random() * 0.6;
+                destinoZ = (Math.random() - 0.3) * 1.2;
+            } else if (acaoAtual.id === "CLOSEUP_LENTE") {
+                destinoX = (Math.random() - 0.5) * 0.7;
+                destinoZ = 1.65;
+            } else if (acaoAtual.id === "ABAIXAR_ESPIAR") {
+                destinoX = (Math.random() - 0.5) * 2.0;
+                destinoZ = 0.4;
+            } else {
+                destinoX = (Math.random() - 0.5) * 1.2;
+                destinoZ = 0.25;
+            }
+
+            document.getElementById("acao-grinch-status").innerText = `🕺 AÇÃO DO GRINCH: ${acaoAtual.nome}`;
+        }
+
+        document.getElementById("btn-gracinha").onclick = (e) => {
+            e.stopPropagation();
+            sortearNovaAcaoGrinch(true);
+        };
+
+        function atualizarMovimentoAutonomoGrinch(t, delta) {
+            alvoArt.bracoEsqZ = 0; alvoArt.bracoEsqX = 0; alvoArt.cotoveloEsqZ = 0;
+            alvoArt.bracoDirZ = 0; alvoArt.bracoDirX = 0; alvoArt.cotoveloDirZ = 0;
+            alvoArt.coxaEsqX = 0;  alvoArt.coxaEsqZ = 0;  alvoArt.joelhoEsqX = 0;
+            alvoArt.coxaDirX = 0;  alvoArt.coxaDirZ = 0;  alvoArt.joelhoDirX = 0;
+            alvoArt.colunaX = 0;   alvoArt.colunaY = 0;   alvoArt.colunaZ = 0;
+            alvoArt.cabecaX = 0;   alvoArt.cabecaY = 0;   alvoArt.cabecaZ = 0;
+            alvoArt.agachamentoY = 0;
+
+            let rotCorpoY = 0;
+            let puloY = 0;
+
+            // Atualização de Microssacadas Biológicas do Olhar e Cabeça
+            if (t > proximaSacada) {
+                sacadaX = (Math.random() - 0.5) * 0.16;
+                sacadaY = (Math.random() - 0.5) * 0.10;
+                proximaSacada = t + 0.8 + Math.random() * 1.8;
+            }
+
+            // Física Dinâmica de Mola Harmônica Damping no Gorro de Papai Noel
+            const aceleracaoGorroX = (-alvoArt.cabecaZ * 0.6 - gorroInerciaX * 14.0);
+            gorroVelX = (gorroVelX + aceleracaoGorroX * delta) * 0.88;
+            gorroInerciaX += gorroVelX * delta;
+            const aceleracaoGorroZ = (-alvoArt.cabecaX * 0.6 - gorroInerciaZ * 14.0);
+            gorroVelZ = (gorroVelZ + aceleracaoGorroZ * delta) * 0.88;
+            gorroInerciaZ += gorroVelZ * delta;
+
+            if (grinchFalando) {
+                posAtualX = THREE.MathUtils.lerp(posAtualX, alvoOlharCameraX * 0.5, delta * 3.0);
+                posAtualZ = THREE.MathUtils.lerp(posAtualZ, 0.7, delta * 3.0);
+                rotCorpoY = alvoOlharCameraX * 0.35;
+
+                // Coreografias Teatrais Contextuais Conectadas com a Memória da IA
+                if (gestoTeatralAtual === "APONTAR_DEDO") {
+                    // Dedo apontado acusador na direção do pedestre/câmera
+                    alvoArt.bracoDirX = -1.15 + Math.sin(t * 6) * 0.12;
+                    alvoArt.bracoDirZ = 0.18 + Math.cos(t * 8) * 0.15;
+                    alvoArt.cotoveloDirZ = 0.22;
+                    alvoArt.bracoEsqZ = -0.55;
+                    alvoArt.cotoveloEsqZ = -0.50;
+                    alvoArt.colunaX = 0.24 + intensidadeVoz * 0.18;
+                    alvoArt.colunaZ = -0.10;
+                    alvoArt.cabecaY = alvoOlharCameraX * 0.5 + sacadaX;
+                    alvoArt.cabecaX = 0.12 + intensidadeVoz * 0.25 + sacadaY;
+                    alvoArt.cabecaZ = 0.16;
+                } else if (gestoTeatralAtual === "CRUZAR_BRACOS") {
+                    // Braços cruzados com postura debochada e crítica
+                    alvoArt.bracoDirX = -0.65; alvoArt.bracoDirZ = 0.48; alvoArt.cotoveloDirZ = 0.85;
+                    alvoArt.bracoEsqX = -0.65; alvoArt.bracoEsqZ = -0.48; alvoArt.cotoveloEsqZ = -0.85;
+                    alvoArt.colunaX = -0.06;
+                    alvoArt.colunaZ = Math.sin(t * 3.5) * 0.12;
+                    alvoArt.cabecaY = alvoOlharCameraX * 0.4 + sacadaX;
+                    alvoArt.cabecaX = -0.10 + sacadaY;
+                    alvoArt.cabecaZ = -0.20 + Math.sin(t * 5) * 0.10;
+                } else if (gestoTeatralAtual === "ESPIAR_TRANSITO") {
+                    // Mão na testa como viseira espiando a rua
+                    alvoArt.bracoDirX = -0.92; alvoArt.bracoDirZ = 0.82; alvoArt.cotoveloDirZ = 0.95;
+                    alvoArt.bracoEsqZ = -0.35; alvoArt.cotoveloEsqZ = -0.45;
+                    alvoArt.agachamentoY = 0.35;
+                    alvoArt.colunaX = 0.32;
+                    alvoArt.cabecaY = alvoOlharCameraX * 0.6 + Math.sin(t * 4) * 0.35 + sacadaX;
+                    alvoArt.cabecaX = -0.15 + sacadaY;
+                } else if (gestoTeatralAtual === "DEBOCHE_RETORNO") {
+                    // Risada zombeteira do pedestre voltando
+                    alvoArt.cabecaX = -0.30 + Math.sin(t * 14) * 0.20 + sacadaY;
+                    alvoArt.cabecaY = alvoOlharCameraX * 0.4 + sacadaX;
+                    alvoArt.bracoDirX = -0.45; alvoArt.bracoDirZ = 0.42; alvoArt.cotoveloDirZ = 0.65;
+                    alvoArt.bracoEsqX = -0.45; alvoArt.bracoEsqZ = -0.42; alvoArt.cotoveloEsqZ = -0.65;
+                    alvoArt.colunaX = -0.15 + Math.sin(t * 14) * 0.14;
+                    alvoArt.colunaZ = Math.sin(t * 7) * 0.16;
+                } else if (gestoTeatralAtual === "FLAGRANTE_CELULAR") {
+                    // Flagrando o pedestre no celular
+                    alvoArt.bracoDirX = -0.88; alvoArt.bracoDirZ = 0.38; alvoArt.cotoveloDirZ = 0.52;
+                    alvoArt.bracoEsqZ = -0.45; alvoArt.cotoveloEsqZ = -0.40;
+                    alvoArt.colunaX = 0.22;
+                    alvoArt.cabecaY = alvoOlharCameraX * 0.45 + sacadaX;
+                    alvoArt.cabecaX = 0.15 + sacadaY;
+                } else {
+                    // Gesticulação dinâmica teatral padrão com ênfase vocal
+                    alvoArt.bracoDirZ = 0.65 + Math.sin(t * 10) * 0.30;
+                    alvoArt.bracoDirX = -0.55 + Math.cos(t * 8) * 0.25;
+                    alvoArt.cotoveloDirZ = 0.45 + Math.sin(t * 14) * 0.35;
+
+                    alvoArt.bracoEsqZ = -0.55 - Math.cos(t * 9) * 0.25;
+                    alvoArt.bracoEsqX = -0.45;
+                    alvoArt.cotoveloEsqZ = -0.45;
+
+                    alvoArt.cabecaY = alvoOlharCameraX * 0.4 + Math.sin(t * 4) * 0.25 + sacadaX;
+                    alvoArt.cabecaX = intensidadeVoz * 0.45 - 0.1 + sacadaY;
+                    alvoArt.cabecaZ = Math.sin(t * 9) * (0.15 + intensidadeVoz * 0.25);
+                    alvoArt.colunaZ = Math.sin(t * 6) * 0.15;
+                    alvoArt.colunaX = 0.12 + intensidadeVoz * 0.18;
+                }
+
+                alvoArt.coxaEsqX = Math.sin(t * 8) * 0.35;
+                alvoArt.coxaDirX = -Math.sin(t * 8) * 0.35;
+                alvoArt.joelhoEsqX = Math.max(0, Math.sin(t * 8)) * 0.5;
+                alvoArt.joelhoDirX = Math.max(0, -Math.sin(t * 8)) * 0.5;
+            }
+            else {
+                if (t - inicioAcao > acaoAtual.duracao) {
+                    sortearNovaAcaoGrinch(true);
+                }
+
+                const dx = destinoX - posAtualX;
+                const dz = destinoZ - posAtualZ;
+                const dist = Math.hypot(dx, dz);
+
+                if (dist > 0.08) {
+                    const vel = acaoAtual.id === "CAMINHANDO" ? 1.45 : 1.8;
+                    posAtualX += (dx / dist) * vel * delta;
+                    posAtualZ += (dz / dist) * vel * delta;
+                }
+
+                if (acaoAtual.id === "ACENAR_RUA") {
+                    // Levanta o antebraço e a mão direita acenando de forma natural
+                    alvoArt.bracoDirZ = 0.85 + Math.sin(t * 11) * 0.25;
+                    alvoArt.bracoDirX = -0.35;
+                    alvoArt.cotoveloDirZ = 0.65 + Math.sin(t * 11) * 0.45;
+                    alvoArt.bracoEsqZ = -0.20 + Math.sin(t * 4) * 0.12;
+
+                    alvoArt.colunaZ = Math.sin(t * 4) * 0.16;
+                    alvoArt.cabecaZ = Math.sin(t * 6) * 0.24;
+                    alvoArt.cabecaY = Math.sin(t * 2.5) * 0.35;
+                    alvoArt.agachamentoY = Math.abs(Math.sin(t * 4)) * 0.10;
+                }
+                else if (acaoAtual.id === "CAMINHANDO" || acaoAtual.id === "CLOSEUP_LENTE") {
+                    const p = t * 9.0;
+                    rotCorpoY = Math.atan2(dx, Math.max(0.2, dz + 1.0)) * 0.55;
+
+                    alvoArt.coxaEsqX = Math.sin(p) * 0.75;
+                    alvoArt.coxaDirX = -Math.sin(p) * 0.75;
+                    alvoArt.joelhoEsqX = Math.max(0, -Math.cos(p)) * 0.85;
+                    alvoArt.joelhoDirX = Math.max(0,  Math.cos(p)) * 0.85;
+
+                    alvoArt.bracoEsqX = -Math.sin(p) * 0.65;
+                    alvoArt.bracoDirX =  Math.sin(p) * 0.65;
+                    alvoArt.bracoEsqZ = -0.25 + Math.abs(Math.sin(p)) * 0.20;
+                    alvoArt.bracoDirZ =  0.25 - Math.abs(Math.sin(p)) * 0.20;
+
+                    alvoArt.colunaX = 0.18;
+                    alvoArt.colunaZ = Math.cos(p) * 0.15;
+                    alvoArt.cabecaY = Math.sin(t * 3.5) * 0.42;
+                    puloY = Math.abs(Math.sin(p)) * 0.10;
+                }
+                else if (acaoAtual.id === "DANCA_FESTA") {
+                    const b = t * 8.5;
+                    alvoArt.bracoEsqZ = -0.75 + Math.sin(b) * 0.35;
+                    alvoArt.bracoDirZ =  0.75 + Math.sin(b) * 0.35;
+                    alvoArt.bracoEsqX = -0.45;
+                    alvoArt.bracoDirX = -0.45;
+                    alvoArt.cotoveloEsqZ = -0.45 + Math.cos(b) * 0.40;
+                    alvoArt.cotoveloDirZ =  0.45 + Math.cos(b) * 0.40;
+
+                    alvoArt.coxaEsqX = Math.max(0, Math.sin(b)) * 0.85;
+                    alvoArt.coxaDirX = Math.max(0, -Math.sin(b)) * 0.85;
+                    alvoArt.joelhoEsqX = Math.max(0, Math.sin(b)) * 0.95;
+                    alvoArt.joelhoDirX = Math.max(0, -Math.sin(b)) * 0.95;
+                    alvoArt.coxaEsqZ = -0.20;
+                    alvoArt.coxaDirZ =  0.20;
+
+                    alvoArt.colunaZ = Math.sin(b) * 0.24;
+                    alvoArt.colunaY = Math.cos(b * 0.5) * 0.32;
+                    alvoArt.cabecaZ = -Math.sin(b) * 0.28;
+                    puloY = Math.abs(Math.sin(b)) * 0.15;
+                }
+                else if (acaoAtual.id === "ABAIXAR_ESPIAR") {
+                    const cicloAgacha = Math.sin((t - inicioAcao) * 1.6);
+                    if (cicloAgacha > -0.3) {
+                        alvoArt.agachamentoY = 0.78;
+                        alvoArt.colunaX = 0.42;
+                        alvoArt.bracoEsqZ = -0.55;
+                        alvoArt.bracoDirZ =  0.55;
+                        alvoArt.bracoEsqX = -0.55;
+                        alvoArt.bracoDirX = -0.55;
+                        alvoArt.cabecaY = Math.sin(t * 5.0) * 0.72;
+                        alvoArt.cabecaX = -0.32;
+                    } else {
+                        puloY = 0.35;
+                        alvoArt.bracoEsqZ = -0.85;
+                        alvoArt.bracoDirZ =  0.85;
+                    }
+                }
+                else if (acaoAtual.id === "POLICHINELO") {
+                    const fase = (Math.sin(t * 9.0) + 1) * 0.5;
+                    // Abre os braços e antebraços em ângulo proporcional sem puxar o casaco!
+                    alvoArt.bracoEsqZ = -fase * 0.88;
+                    alvoArt.bracoDirZ =  fase * 0.88;
+                    alvoArt.cotoveloEsqZ = -fase * 0.55;
+                    alvoArt.cotoveloDirZ =  fase * 0.55;
+                    alvoArt.coxaEsqZ  = -fase * 0.48;
+                    alvoArt.coxaDirZ  =  fase * 0.48;
+                    alvoArt.agachamentoY = (1 - fase) * 0.24;
+                    puloY = fase * 0.22;
+                }
+                else if (acaoAtual.id === "PASSINHO_CHUTE") {
+                    const b = t * 8.0;
+                    const chuteE = Math.max(0, Math.sin(b));
+                    const chuteD = Math.max(0, -Math.sin(b));
+
+                    alvoArt.coxaEsqX = -chuteE * 0.90;
+                    alvoArt.coxaDirX = -chuteD * 0.90;
+                    alvoArt.coxaEsqZ = -chuteE * 0.40;
+                    alvoArt.coxaDirZ =  chuteD * 0.40;
+
+                    alvoArt.bracoEsqZ = -0.60 + Math.cos(b) * 0.35;
+                    alvoArt.bracoDirZ =  0.60 + Math.cos(b) * 0.35;
+                    alvoArt.bracoEsqX = -0.5 * chuteD;
+                    alvoArt.bracoDirX = -0.5 * chuteE;
+
+                    alvoArt.colunaZ = -Math.sin(b) * 0.22;
+                    alvoArt.cabecaZ =  Math.sin(b) * 0.26;
+                    rotCorpoY = Math.sin(b * 0.5) * 0.38;
+                }
+            }
+
+            const s = 0.22;
+            for (const k in poseArticulada) {
+                poseArticulada[k] = THREE.MathUtils.lerp(poseArticulada[k], alvoArt[k], s);
+            }
+
+            if (modeloComAnimacoesNativas) {
+                // Modelo com esqueleto nativo (Mixamo / SkinnedMesh): dispara ações de animação fluida
+                if (grinchFalando) {
+                    if (gestoTeatralAtual === "APONTAR_DEDO" || gestoTeatralAtual === "FLAGRANTE_CELULAR") {
+                        tocarAcaoAnimacao("wave");
+                    } else if (gestoTeatralAtual === "CRUZAR_BRACOS") {
+                        tocarAcaoAnimacao("standing") || tocarAcaoAnimacao("idle");
+                    } else if (gestoTeatralAtual === "DEBOCHE_RETORNO") {
+                        tocarAcaoAnimacao("thumbsup") || tocarAcaoAnimacao("dance");
+                    } else {
+                        tocarAcaoAnimacao("yes") || tocarAcaoAnimacao("wave") || tocarAcaoAnimacao("idle");
+                    }
+                } else {
+                    if (acaoAtual.id === "CAMINHANDO" || acaoAtual.id === "CLOSEUP_LENTE") {
+                        tocarAcaoAnimacao("walking") || tocarAcaoAnimacao("walk") || tocarAcaoAnimacao("run");
+                    } else if (acaoAtual.id === "DANCA_FESTA" || acaoAtual.id === "PASSINHO_CHUTE") {
+                        tocarAcaoAnimacao("dance") || tocarAcaoAnimacao("jump");
+                    } else if (acaoAtual.id === "ACENAR_RUA") {
+                        tocarAcaoAnimacao("wave");
+                    } else if (acaoAtual.id === "POLICHINELO") {
+                        tocarAcaoAnimacao("jump") || tocarAcaoAnimacao("dance");
+                    } else {
+                        tocarAcaoAnimacao("idle");
+                    }
+                }
+            } else {
+                // Modelo procedural sem esqueleto (ex: Grinch original): aplica deformação por vértices
+                aplicarDeformacaoEsqueleticaNosVertices();
+            }
+
+            grinchWalker.position.set(posAtualX, PISO_Y + offsetAlturaY + puloY, posAtualZ);
+            grinchWalker.rotation.y = THREE.MathUtils.lerp(
+                grinchWalker.rotation.y,
+                offsetRotacaoY + rotCorpoY + alvoOlharCameraX * 0.25,
+                0.14
+            );
+            grinchBodyAnim.scale.set(escalaUsuario, escalaUsuario, escalaUsuario);
+            pisoGlow.position.set(posAtualX, PISO_Y, posAtualZ);
+            // Holofote rastreia a posição horizontal da pessoa na rua
+            alvoHolofote.position.set(alvoOlharCameraX * 2.2, PISO_Y, 0);
+        }
+
+        // =========================================================================
+        // 6. WEBSOCKET E LOG DE ORIGEM DA IA
+        // =========================================================================
+        let wsGlobal = null;
+
+        function dispararEfeitoFlashELaser() {
+            const flash = document.getElementById("camera-flash");
+            flash.style.opacity = 0.85;
+            setTimeout(() => { flash.style.opacity = 0; }, 160);
+
+            const laser = document.getElementById("laser-line");
+            laser.style.animation = "none";
+            void laser.offsetWidth;
+            laser.style.animation = "scanAnim 1.1s linear forwards";
+        }
+
+        
+        // =========================================================================
+        // FILA INTELIGENTE DE FALA (EVITA SOBREPOSIÇÃO E DELAYS DESORDENADOS)
+        // =========================================================================
+        const filaReacoes = [];
+        let reacaoEmExecucao = false;
+
+        function enfileirarReacaoGrinch(dados) {
+            filaReacoes.push(dados);
+            processarProximaReacaoFila();
+        }
+
+        function processarProximaReacaoFila() {
+            if (reacaoEmExecucao || filaReacoes.length === 0) return;
+            reacaoEmExecucao = true;
+            const dados = filaReacoes.shift();
+
+            totalFotos++;
+            document.getElementById("target-counter").innerText = `${totalFotos} FLAGRANTES`;
+            alvoOlharCameraX = (dados.x - 0.5) * 1.8;
+
+            gestoTeatralAtual = dados.gesto_sugerido || "APONTAR_DEDO";
+            tempoInicioGesto = clock.getElapsedTime();
+
+            const badge = document.getElementById("ia-source-badge");
+            if (dados.origem_ia === "GEMINI_API") {
+                badge.className = "online";
+                badge.innerText = `🟢 FONTE: API GOOGLE GEMINI (${dados.detalhe_log})`;
+                registrarLogTela(`[API GEMINI ONLINE]: "${dados.frase}"`, "log-gemini");
+            } else {
+                badge.className = "";
+                badge.innerText = `🟠 FONTE: GERADOR LOCAL (${dados.detalhe_log})`;
+                registrarLogTela(`[GERADOR LOCAL]: "${dados.frase}" (${dados.detalhe_log})`, "log-local");
+            }
+
+            document.getElementById("snapshot-img").src = dados.foto;
+            const tagsDiv = document.getElementById("snapshot-tags");
+            tagsDiv.innerHTML = `<span class="tag-pill">👕 ROUPA: ${dados.cor_roupa}</span>`;
+            (dados.objetos || []).forEach(obj => {
+                tagsDiv.innerHTML += `<span class="tag-pill">🔍 ${obj.toUpperCase()}</span>`;
+            });
+            if (dados.contexto_info) {
+                tagsDiv.innerHTML += `<span class="tag-pill" style="border-color:#ffcc00;color:#ffcc00;font-weight:bold;">🧠 ${dados.contexto_info.toUpperCase()}</span>`;
+            }
+            if (dados.gesto_sugerido) {
+                tagsDiv.innerHTML += `<span class="tag-pill" style="border-color:#38bdf8;color:#38bdf8;">🎭 POSE: ${dados.gesto_sugerido}</span>`;
+            }
+
+            document.getElementById("speech-text").innerText = `"${dados.frase}"`;
+
+            if (dados.eh_invasao_portao) {
+                document.getElementById("status-radar").innerText = "🚨 ALERTA: INVASÃO DA CALÇADA DO PORTÃO!";
+                const bannerInvasao = document.getElementById("alerta-invasao-banner");
+                bannerInvasao.style.display = "block";
+                tocarAlarmeInvasao();
+                setTimeout(() => { bannerInvasao.style.display = "none"; }, 6500);
+            } else {
+                document.getElementById("status-radar").innerText = "🤣 O GRINCH ANALISOU O SEU VISUAL!";
+                tocarSinoNatalino();
+            }
+
+            // Alimenta o Mural de Flagrantes "Procurado pelo Grinch"
+            adicionarAoMuralFlagrantes(dados.foto, dados.hora || "agora", dados.frase, dados.cor_roupa);
+
+            // Atualiza Widget de Clima e Termômetro
+            if (dados.clima_temp) {
+                document.getElementById("clima-widget-txt").innerText = `${dados.clima_temp}°C`;
+            }
+            if (dados.livro_negro) {
+                cacheLivroNegro = dados.livro_negro;
+                const totalReinc = Object.values(cacheLivroNegro).reduce((a, b) => a + b, 0);
+                const perc = Math.min(100, Math.max(20, 50 + totalReinc * 4));
+                document.getElementById("fill-chatice").style.width = `${perc}%`;
+                document.getElementById("txt-grau-chatice").innerText = `${perc}%`;
+            }
+            if (dados.cor_roupa && dados.cor_roupa.includes("VERMELH")) {
+                const qtdVerm = parseInt(document.getElementById("qtd-vermelho-txt").innerText || "0") + 1;
+                document.getElementById("qtd-vermelho-txt").innerText = qtdVerm;
+            }
+
+            // Respiro natural de 3.5 segundos entre falas
+            reproduzirVozNeuralGrinch(dados.audio, dados.frase, () => {
+                setTimeout(() => {
+                    reacaoEmExecucao = false;
+                    processarProximaReacaoFila();
+                }, 3500);
+            });
+        }
+
+        function conectarWebSocket() {
+            const host = window.location.hostname || "localhost";
+            const ws = new WebSocket("ws://" + host + ":8765");
+            wsGlobal = ws;
+
+            ws.onopen = () => {
+                registrarLogTela("Conectado ao vigia_grinch.py via WebSocket!");
+            };
+
+            ws.onmessage = function(event) {
+                const dados = JSON.parse(event.data);
+
+                if (dados.tipo === "info_sistema") {
+                    const badge = document.getElementById("ia-source-badge");
+                    if (dados.gemini_configurado) {
+                        badge.className = "online";
+                        badge.innerText = "🟢 MODO IA: CHAVE GEMINI ATIVA (ONLINE)";
+                    } else {
+                        badge.className = "";
+                        badge.innerText = "🟠 MODO IA: GERADOR LOCAL PT-BR";
+                    }
+                }
+                else if (dados.tipo === "olhar") {
+                    alvoOlharCameraX = (dados.x - 0.5) * 1.8;
+                    const lista = dados.alvos && dados.alvos.length ? dados.alvos.join(", ").toUpperCase() : "MOVIMENTO";
+                    document.getElementById("status-radar").innerText = `🎯 MIRA DO GRINCH TRAVADA EM: ${lista}`;
+                }
+                else if (dados.tipo === "escaneando") {
+                    dispararEfeitoFlashELaser();
+                    tocarEfeitoCameraESino();
+                    document.getElementById("status-radar").innerText = "📸 TIRANDO PRINT E CONSULTANDO IA...";
+                    registrarLogTela(`Foto capturada (${dados.resumo || "analisando"}). Consultando IA...`);
+                }
+                else if (dados.tipo === "reacao_grinch") {
+                    enfileirarReacaoGrinch(dados);
+                }
+            };
+
+            ws.onclose = function() {
+                setTimeout(conectarWebSocket, 2000);
+            };
+        }
+        conectarWebSocket();
+
+        document.getElementById("btn-foto").onclick = (e) => {
+            e.stopPropagation();
+            inicializarAudio();
+            if (wsGlobal && wsGlobal.readyState === WebSocket.OPEN) {
+                wsGlobal.send(JSON.stringify({ acao: "fotografar" }));
+            }
+        };
+
+        
+        let totalPostersMural = 0;
+        function alternarMuralFlagrantes() {
+            const mural = document.getElementById("mural-container");
+            const btn = document.getElementById("btn-toggle-mural");
+            mural.classList.toggle("recolhido");
+            btn.innerText = mural.classList.contains("recolhido") ? "▲ ABRIR MURAL" : "▼ MINIMIZAR";
+        }
+
+        function adicionarAoMuralFlagrantes(fotoDataUrl, hora, frase, cor) {
+            totalPostersMural++;
+            document.getElementById("mural-total-fotos").innerText = totalPostersMural;
+            const galeria = document.getElementById("mural-galeria");
+
+            if (totalPostersMural === 1) galeria.innerHTML = ""; // Limpa texto de espera
+
+            const card = document.createElement("div");
+            card.className = "card-poster";
+            card.title = `Clique para ver em tela cheia: "${frase}"`;
+            card.onclick = () => {
+                document.getElementById("snapshot-img").src = fotoDataUrl;
+                document.getElementById("speech-text").innerText = `"${frase}"`;
+            };
+            const msgWhats = encodeURIComponent(`Olha o que o Grinch da minha rua falou de você: "${frase}" 🎄🎅`);
+            card.innerHTML = `
+                <img src="${fotoDataUrl}" alt="Flagrante">
+                <div class="info">
+                    <span class="hora">⏰ ${hora}</span> | <span>${cor}</span>
+                    <div class="frase">"${frase}"</div>
+                    <div style="margin-top:4px; display:flex; gap:4px;">
+                        <a href="${fotoDataUrl}" download="procurado_pelo_grinch_${hora}.jpg" class="mini-btn" style="text-decoration:none; padding:2px 4px; font-size:0.85em; background:#0284c7; color:#fff;" onclick="event.stopPropagation();">📥 Salvar</a>
+                        <a href="https://api.whatsapp.com/send?text=${msgWhats}" target="_blank" class="mini-btn" style="text-decoration:none; padding:2px 4px; font-size:0.85em; background:#16a34a; color:#fff;" onclick="event.stopPropagation();">💬 Whats</a>
+                    </div>
+                </div>
+            `;
+            galeria.prepend(card);
+        }
+
+        window.addEventListener("click", () => {
+            inicializarAudio();
+        });
+
+        // =========================================================================
+        // 7. LOOP PRINCIPAL DE RENDERIZAÇÃO
+        // =========================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = Math.min(clock.getDelta(), 0.1);
+            const t = clock.getElapsedTime();
+
+            if (grinchFalando) {
+                if (playerAudioAtual && analyser && dataArrayAudio) {
+                    analyser.getByteFrequencyData(dataArrayAudio);
+                    let soma = 0;
+                    for (let i = 0; i < 20; i++) soma += dataArrayAudio[i];
+                    const amp = (soma / 20) / 255.0;
+                    if (amp > 0.015) {
+                        intensidadeVoz = amp * 2.2;
+                    } else {
+                        intensidadeVoz = 0.5 + 0.45 * Math.abs(Math.sin(t * 18));
+                    }
+                } else {
+                    // Modulação silábica realista contínua durante a fala
+                    intensidadeVoz = 0.52 + 0.45 * Math.abs(Math.sin(t * 18)) * (0.8 + 0.2 * Math.cos(t * 7));
+                }
+            } else {
+                intensidadeVoz = THREE.MathUtils.lerp(intensidadeVoz, 0, 0.2);
+            }
+
+            // Sincronia Labial Orgânica da Boca e Sobrancelhas
+            if (grinchFalando) {
+                aberturaBocaAlvo = Math.min(1.0, Math.max(0.25, intensidadeVoz * 1.4));
+                esticaBoca = Math.sin(t * 16) * 0.4;
+                arquearSobrancelha = THREE.MathUtils.lerp(arquearSobrancelha, 0.70 + Math.sin(t * 8) * 0.30, 0.25);
+            } else {
+                aberturaBocaAlvo = 0;
+                esticaBoca = 0;
+                arquearSobrancelha = THREE.MathUtils.lerp(arquearSobrancelha, Math.sin(t * 2.5) * 0.25, 0.1);
+            }
+            aberturaBoca = THREE.MathUtils.lerp(aberturaBoca, aberturaBocaAlvo, 0.35);
+
+            // Piscar Orgânico Suave e Natural dos Olhos (a cada 2.5s a 4.5s)
+            if (t > tempoProximaPiscada) {
+                const progPiscada = (t - tempoProximaPiscada) / 0.16;
+                if (progPiscada >= 1.0) {
+                    piscandoFator = 0;
+                    tempoProximaPiscada = t + 2.2 + Math.random() * 3.0;
+                } else {
+                    piscandoFator = Math.sin(progPiscada * Math.PI);
+                }
+            } else {
+                piscandoFator = 0;
+            }
+
+            const posAttr = snowGeo.attributes.position;
+            for (let i = 1; i < posAttr.array.length; i += 3) {
+                posAttr.array[i] -= 0.028;
+                if (posAttr.array[i] < -8) posAttr.array[i] = 10;
+            }
+            posAttr.needsUpdate = true;
+
+            // Atualização do Mixer de Animação Esquelética e Morph Targets Faciais
+            if (mixerAnimacao) {
+                mixerAnimacao.update(delta);
+            }
+            if (malhaMorphExpressao && malhaMorphExpressao.morphTargetDictionary) {
+                const dict = malhaMorphExpressao.morphTargetDictionary;
+                const infl = malhaMorphExpressao.morphTargetInfluences;
+                if (dict["Surprised"] !== undefined) {
+                    infl[dict["Surprised"]] = grinchFalando ? Math.min(1.0, intensidadeVoz * 1.8) : 0;
+                }
+            }
+
+            atualizarMovimentoAutonomoGrinch(t, delta);
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+    <!-- Efeito de Vidro Trincado (Bola de Neve na Tela) -->
+    <div id="trinca-vidro"></div>
+
+    <!-- Widget Termômetro de Chatice Natalina -->
+    <div id="termometro-chatice">
+        <div style="font-weight:900; color:#00ff88; display:flex; justify-content:space-between;">
+            <span>🌡️ CHATICE DA RUA</span>
+            <span id="txt-grau-chatice">78%</span>
+        </div>
+        <div class="barra-progresso-bg">
+            <div class="barra-progresso-fill" id="fill-chatice" style="width: 78%;"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; color:#ccc; margin-top:4px;">
+            <span>Clima: <b id="clima-widget-txt" style="color:#ffcc00;">27°C</b></span>
+            <span>Roupas Vermelhas: <b id="qtd-vermelho-txt" style="color:#ff0055;">0</b></span>
+        </div>
+    </div>
+
+    <!-- Modal do Livro Negro de Suspeitos -->
+    <div id="livro-negro-modal">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #ff0055; padding-bottom:6px; margin-bottom:10px;">
+            <b style="color:#ff0055; font-size:1.1em;">📓 LIVRO NEGRO DO GRINCH</b>
+            <button class="mini-btn" onclick="fecharLivroNegro()" style="background:#ff0055; color:#fff;">✕ Fechar</button>
+        </div>
+        <div id="livro-negro-conteudo" style="line-height:1.6;">
+            <div>Carregando histórico de suspeitos da rua...</div>
+        </div>
+    </div>
+
+    <!-- Banner de Alerta Máximo de Invasão -->
+    <div id="alerta-invasao-banner">
+        🚨 ALERTA MÁXIMO DO GRINCH: INVASÃO DA CALÇADA DO PORTÃO! 🚨
+    </div>
+
+    <!-- Mural de Flagrantes "Procurado pelo Grinch" -->
+    <div id="mural-container" class="recolhido">
+        <div id="mural-header" onclick="alternarMuralFlagrantes()">
+            <span>🎄 MURAL DE PROCURADOS PELO GRINCH 🎅 (<span id="mural-total-fotos">0</span> REGISTROS)</span>
+            <button class="mini-btn" id="btn-toggle-mural" style="background:#00ff88; color:#000; font-weight:bold;">▲ ABRIR MURAL</button>
+        </div>
+        <div id="mural-galeria">
+            <div style="color:#aaa; font-size:0.8em; padding:10px;">Aguardando os primeiros flagrantes da câmera para catalogar no mural...</div>
+        </div>
+    </div>
+</body>
+</html>
