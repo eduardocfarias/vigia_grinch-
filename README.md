@@ -2,7 +2,17 @@
 
 Um agente pessoal ranzinza que vigia a rua, reconhece quem passa e comenta tudo com deboche, em português, com voz e gesto 3D.
 
-Ele nasceu numa garagem no Rio de Janeiro, vigiando a calçada de verdade por uma câmera. Na semana do Hack-mas 2026, da Fly.io, ele ganha uma casa na nuvem: roda num Sprite, chama o Gemini por um conector, sem a chave da API entrar na máquina, e recebe qualquer visitante pela webcam do navegador.
+Ele nasceu numa garagem no Rio de Janeiro, vigiando a calçada de verdade por uma câmera. Na semana do Hack-mas 2026, da Fly.io, ele ganha uma segunda casa na nuvem.
+
+## As duas versões, com todas as letras
+
+São dois Grinches com o mesmo cérebro, morando em casas diferentes, cada um com a sua câmera.
+
+**A versão da garagem** é a original e roda no computador do desenvolvedor. Ela usa a câmera que filma a rua dele, aquela do endereço RTSP, com o YOLO rodando localmente em Python. É ela que vigia a calçada de verdade, reconhece quem passa, lembra quem voltou e zomba de todo mundo em voz alta. Essa versão não enxerga visitante de internet nenhum, só a rua do dono.
+
+**A versão da nuvem** roda num Sprite da Fly.io e recebe quem visita a página pública. Ela usa a câmera do computador ou do celular do visitante, ou uma foto que ele envia. O YOLO roda lá no Sprite, a frase do Gemini entra por um conector, sem a chave da API entrar na máquina, e o Grinch zomba do visitante na hora, com voz e gesto 3D. Essa versão não enxerga a rua do desenvolvedor, só quem entra na página.
+
+Resumindo: câmera da garagem é do Grinch da garagem, câmera do computador e do celular são do Grinch da nuvem. Nenhum depende do outro para funcionar. O computador do desenvolvedor pode estar desligado que o Grinch da nuvem continua recebendo visita, e a página pode estar fora do ar que o Grinch da garagem continua vigiando a rua.
 
 ## O que ele faz
 
